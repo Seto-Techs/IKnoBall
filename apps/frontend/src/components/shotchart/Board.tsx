@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Lock, Search, X } from 'lucide-react';
 import { ShotZoneChart } from '../playerDetail/ShotZoneChart';
-import { SHOT_ZONE_DEFINITIONS, type ShotZoneGroup } from '../playerDetail/shotZones';
+import { SHOT_ZONE_DEFINITIONS, type ShotZoneGroup } from '@iknoball/shot-zones';
 import { Avatar } from '../profile/parts';
 import { headshotUrl } from '../../lib/use-lebronnect';
 import { hexLuminance } from '../../lib/game-utils';
@@ -103,7 +103,7 @@ export function ShotChartBoard({
           <AnswerCard answer={puzzle.answer} solved={solved} misses={misses} />
         ) : (
           <PlayerSearch
-            exclude={puzzle.history.map((row) => row.id)}
+            exclude={puzzle.history.map((row) => row.playerId)}
             onPick={onGuess}
             pending={pending}
           />
@@ -470,7 +470,7 @@ function WrongGuesses({ history }: { history: ShotChartPuzzle['history'] }) {
       <ul className="flex flex-col gap-1">
         {misses.map((row, index) => (
           <li
-            key={`${row.id}-${index}`}
+            key={`${row.playerId}-${index}`}
             className="flex items-center gap-2 rounded-md border border-brand-line bg-white px-2 py-1.5 text-[11px] text-stone-500"
           >
             <span className="font-heading text-[10px] font-bold tabular-nums text-stone-400">

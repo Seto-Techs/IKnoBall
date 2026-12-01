@@ -55,7 +55,18 @@ export type ShotChartReveal = {
   value: string;
 };
 
-export type ShotChartGuessRow = ChartPlayer & { correct: boolean };
+/**
+ * A guess already spent.
+ *
+ * The API names the player `playerId` here rather than `id`, unlike a search
+ * result, so the two shapes are kept apart instead of pretending to share one.
+ */
+export type ShotChartGuessRow = {
+  playerId: string;
+  externalId: string;
+  name: string;
+  correct: boolean;
+};
 
 /** The club the answer shot that season for, and the colour the card paints itself. */
 export type AnswerTeam = {

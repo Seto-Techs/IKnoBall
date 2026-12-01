@@ -2,13 +2,15 @@ import { useId, useMemo, useRef, useState } from 'react';
 import {
   COURT,
   COURT_MARKINGS,
+  EFFICIENCY_STOPS,
   ZONES,
+  efficiencyFill,
   zoneFor,
   zonePath,
   type Attempt,
   type ShotZoneId,
   type ZoneStat,
-} from './shotZones';
+} from '@iknoball/shot-zones/chart';
 
 /** The half court, with a margin so the baseline and half court are not flush. */
 const VIEW = { x: -262, y: -420, width: 524, height: 480 };
@@ -23,23 +25,6 @@ const VIEW = { x: -262, y: -420, width: 524, height: 480 };
  * their outlines.
  */
 const LABEL_SIZE = 11;
-
-/**
- * Hot-zone fills, cold to hot: red for worse than the league, green for better.
- *
- * Red-to-green is the shot-chart convention and is what this chart uses. These
- * particular stops are chosen rather than inherited, because the usual picks
- * collapse under the most common colour deficiency: a red-to-green ramp drawn
- * from the obvious hues measures 6.6 end-to-end in CAM02-UCS under deuteranopia,
- * below the ~10 where two colours stop being reliably distinguishable, so "hot
- * here" and "cold here" render as the same olive. This set measures 24.4 — the
- * best of the red-green candidates tested — by separating the ends in lightness
- * as well as hue, which is what survives the deficiency.
- */
-const EFFICIENCY_STOPS = ['#A01C33', '#D08C92', '#F5F2EC', '#9BCF94', '#4CAF50'];
-
-/** Percentage points either side of the league average that span the ramp. */
-const SPREAD = 10;
 
 /**
  * The rule drawn along each zone boundary, over a white halo.
@@ -57,17 +42,6 @@ const ZONE_BORDER = '#4A443E';
 /** The halo behind the boundary rule, and its width. See `ZONE_BORDER`. */
 const ZONE_BORDER_HALO = '#FFFFFF';
 const ZONE_BORDER_HALO_WIDTH = 3;
-
-function rampColor(stops: readonly string[], t: number): string {
-  const clamped = Math.min(1, Math.max(0, t));
-  const span = (stops.length - 1) * clamped;
-  const low = Math.min(stops.length - 2, Math.floor(span));
-  const mix = span - low;
-  const parse = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const [a, b] = [parse(stops[low]), parse(stops[low + 1])];
-  const channel = (i: number) => Math.round(a[i] + (b[i] - a[i]) * mix);
-  return `rgb(${channel(0)} ${channel(1)} ${channel(2)})`;
-}
 
 export interface ShotZoneChartProps {
   /** One entry per zone, as `tallyByZone` returns them. */
@@ -128,11 +102,8 @@ export function ShotZoneChart({ stats, leagueFgPct, attempts, className }: ShotZ
     // neutral midpoint is a real value (exactly league average), and conflating
     // the two would read an empty zone as an average one. A zone the league has
     // no baseline for is drawn the same way, because there is nothing to be
-    // above or below.
-    if (!stat || stat.fga === 0 || stat.fgPct === null) return `url(#${hatchId})`;
-    const delta = versusLeague(stat);
-    if (delta === null) return `url(#${hatchId})`;
-    return rampColor(EFFICIENCY_STOPS, 0.5 + delta / (2 * SPREAD));
+    // above or below — which is also why `efficiencyFill` answers null.
+    return efficiencyFill(stat?.fgPct ?? null, leagueFgPct[id]) ?? `url(#${hatchId})`;
   };
 
   /** Where the pointer is, in court coordinates, or null when it is off-court. */

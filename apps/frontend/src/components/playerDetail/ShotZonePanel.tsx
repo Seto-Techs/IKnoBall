@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { LoadingSpinner, Panel } from '../dashboard/shared';
 import { ShotZoneChart } from './ShotZoneChart';
 import { SeasonPicker, type SeasonOption } from './SeasonPicker';
-import { SHOT_ZONE_DEFINITIONS } from './shotZones';
+import { SHOT_ZONE_DEFINITIONS } from '@iknoball/shot-zones';
 import { usePlayerShotZones, type PlayerSeasonType, type PlayerShotZoneEntry } from '../../lib/api';
 
 export interface ShotZonePanelProps {

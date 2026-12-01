@@ -1,4 +1,4 @@
-import type { Attempt } from './shotZones';
+import type { Attempt } from '@iknoball/shot-zones';
 
 /**
  * Dev-only sample for the /prototype/shotzones preview: the first 250 field-goal
