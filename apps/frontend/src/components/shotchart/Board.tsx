@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Lock, Search, X } from 'lucide-react';
 import { ShotZoneChart } from '../playerDetail/ShotZoneChart';
-import { SHOT_ZONE_DEFINITIONS, type ShotZoneGroup } from '../playerDetail/shotZones';
+import { SHOT_ZONE_DEFINITIONS, type ShotZoneGroup } from '@iknoball/shot-zones';
 import { Avatar } from '../profile/parts';
 import { headshotUrl } from '../../lib/use-lebronnect';
 import { hexLuminance } from '../../lib/game-utils';

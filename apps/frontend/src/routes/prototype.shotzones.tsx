@@ -2,12 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { ShotZoneChart } from '../components/playerDetail/ShotZoneChart';
 import { SAMPLE_ATTEMPTS } from '../components/playerDetail/shotZoneSample';
-import {
-  ZONES,
-  ZONE_RULES,
-  tallyByZone,
-  type ShotZoneId,
-} from '../components/playerDetail/shotZones';
+import { ZONES, ZONE_RULES, tallyByZone, type ShotZoneId } from '@iknoball/shot-zones/chart';
 
 /**
  * The dev preview's stand-in for the league baseline.
