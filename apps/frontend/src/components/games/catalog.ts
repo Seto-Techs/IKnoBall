@@ -10,7 +10,13 @@
  * the shelf and the game can never advertise different players.
  */
 export type MiniGame =
-  | { state: 'live'; id: string; name: string; blurb: string; to: '/games/lebronnect' }
+  | {
+      state: 'live';
+      id: string;
+      name: string;
+      blurb: string;
+      to: '/games/lebronnect' | '/games/shotchart';
+    }
   | { state: 'soon'; id: string };
 
 type LiveGame = Extract<MiniGame, { state: 'live' }>;
@@ -23,4 +29,12 @@ export const LEBRONNECT: LiveGame = {
   to: '/games/lebronnect',
 };
 
-export const MINI_GAMES: MiniGame[] = [LEBRONNECT, { state: 'soon', id: 'up-next-1' }];
+export const SHOT_CHART: LiveGame = {
+  state: 'live',
+  id: 'shot-chart',
+  name: 'Shot Chart',
+  blurb: 'One season of shot zones. Name the shooter in six guesses.',
+  to: '/games/shotchart',
+};
+
+export const MINI_GAMES: MiniGame[] = [LEBRONNECT, SHOT_CHART];

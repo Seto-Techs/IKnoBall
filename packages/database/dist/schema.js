@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.miniGameResults = exports.miniGamePuzzles = exports.discordMembers = exports.discordGuilds = exports.discordLinks = exports.discordCards = exports.predictionPicks = exports.gameOddsSnapshots = exports.scheduleBoxscorePlayers = exports.scheduleBoxscoreTeams = exports.scheduleBoxscoreSummaries = exports.schedulePointsLeaders = exports.shotZoneGameSyncs = exports.playerGameShotZones = exports.scheduleGames = exports.scheduleDays = exports.playerTeamSeasons = exports.playerSeasonTeamStats = exports.playerSeasonStats = exports.teams = exports.players = exports.activityLogs = exports.predictionSource = exports.predictionStatus = exports.predictionMode = exports.categoryType = exports.scheduleTeamSide = exports.verification = exports.user = exports.session = exports.account = void 0;
+exports.shotChartGuesses = exports.shotChartPuzzles = exports.miniGameResults = exports.miniGamePuzzles = exports.discordMembers = exports.discordGuilds = exports.discordLinks = exports.discordCards = exports.predictionPicks = exports.gameOddsSnapshots = exports.scheduleBoxscorePlayers = exports.scheduleBoxscoreTeams = exports.scheduleBoxscoreSummaries = exports.schedulePointsLeaders = exports.shotZoneGameSyncs = exports.playerGameShotZones = exports.scheduleGames = exports.scheduleDays = exports.playerTeamSeasons = exports.playerSeasonTeamStats = exports.playerSeasonStats = exports.teams = exports.players = exports.activityLogs = exports.predictionSource = exports.predictionStatus = exports.predictionMode = exports.categoryType = exports.scheduleTeamSide = exports.verification = exports.user = exports.session = exports.account = void 0;
 const node_crypto_1 = require("node:crypto");
 const better_auth_schema_js_1 = require("./better-auth.schema.js");
 var better_auth_schema_js_2 = require("./better-auth.schema.js");
@@ -577,22 +577,23 @@ exports.discordLinks = (0, pg_core_1.pgTable)('discord_links', {
  * Per-guild configuration, written by `/setup`.
  *
  * The row is kept when the bot is removed (`leftAt` set) rather than deleted, so
- * a reinstall restores the channel and posting hour instead of asking the admin
- * to configure the server again — and so a server board's history still has a
- * guild to belong to. `guildId` is the Discord id and the primary key: there is
- * exactly one config per server and nothing else to key it by.
+ * a reinstall restores the channel instead of asking the admin to configure the
+ * server again — and so a server board's history still has a guild to belong to.
+ * `guildId` is the Discord id and the primary key: there is exactly one config
+ * per server and nothing else to key it by.
  *
- * The defaults are what make the bot work before `/setup` is run: 9am in
- * `America/New_York` is the NBA convention. Posting still needs a `channelId`,
- * which the admin must supply, so a defaulted row cannot post into a guessed
- * channel.
+ * **`postHour` and `timezone` are vestigial.** They were the per-guild posting
+ * hour; the board now goes out on one ET schedule for every guild (15 minutes
+ * after the last final, or noon ET, whichever is later), so nothing writes or
+ * reads either column. They stay because dropping them would be a migration for
+ * no behaviour, and a later per-guild schedule could want them back.
  */
 exports.discordGuilds = (0, pg_core_1.pgTable)('discord_guilds', {
     guildId: (0, pg_core_1.text)('guildId').primaryKey(),
     channelId: (0, pg_core_1.text)('channelId').notNull(),
-    /** Local hour, 0–23, in `timezone`. */
+    /** Unused: kept from the per-guild posting hour. See the table comment. */
     postHour: (0, pg_core_1.integer)('postHour').notNull().default(9),
-    /** IANA zone, validated against `Intl.supportedValuesOf('timeZone')`. */
+    /** Unused: kept from the per-guild posting hour. See the table comment. */
     timezone: (0, pg_core_1.text)('timezone').notNull().default('America/New_York'),
     enabled: (0, pg_core_1.boolean)('enabled').notNull().default(true),
     installedAt: (0, pg_core_1.timestamp)('installedAt', { precision: 3 }).notNull().defaultNow(),
@@ -706,4 +707,81 @@ exports.miniGameResults = (0, pg_core_1.pgTable)('mini_game_results', {
 }, (table) => [
     (0, pg_core_1.unique)('mini_game_results_userId_game_puzzleDate_key').on(table.userId, table.game, table.puzzleDate),
     (0, pg_core_1.index)('mini_game_results_userId_game_puzzleDate_idx').on(table.userId, table.game, table.puzzleDate),
+]);
+/**
+ * One published Shot Chart board, one row per day.
+ *
+ * The board is a player-season, not a player: the season is on the card from the
+ * first frame, and the same man's chart in two years is two different puzzles.
+ * Only the identity is stored — the player, the year, and the tallies below.
+ *
+ * `chart` is the tallies, frozen at publication, and that is deliberate. The
+ * twelve zone numbers are the clue: a mid-season re-import that added a game to
+ * the player's totals would otherwise move the answer under someone who is
+ * halfway through the day, and would move it differently for every reader
+ * depending on when they opened it. Freezing also keeps the league baseline that
+ * colours the chart fixed, so the picture a player reasoned from does not change
+ * colour while they are reasoning from it.
+ *
+ * The unique key is "the first publication wins", as with the other shelf game:
+ * a second writer hits the constraint rather than replacing a board that people
+ * are already solving.
+ */
+exports.shotChartPuzzles = (0, pg_core_1.pgTable)('shot_chart_puzzles', {
+    id: id(),
+    /** The puzzle's local date, so a day is a day whichever timezone it is read in. */
+    puzzleDate: (0, pg_core_1.date)('puzzleDate').notNull(),
+    puzzleNumber: (0, pg_core_1.integer)('puzzleNumber').notNull(),
+    /** The draw's seed, so the board can be rebuilt without guessing which pool drew it. */
+    seed: (0, pg_core_1.bigint)('seed', { mode: 'number' }).notNull(),
+    playerId: (0, pg_core_1.text)('playerId')
+        .notNull()
+        .references(() => exports.players.id),
+    /** The season the chart is drawn from, and the one the card prints. */
+    season: (0, pg_core_1.text)('season').notNull(),
+    /**
+     * The board as it stood when it was published: `{ season, totalFga,
+     * totalFgm, zones, leagueFgPct }`, the same shape the player page's chart
+     * endpoint serves. The answer's attributes are *not* here — those are read at
+     * reveal time, so the puzzle row never holds a stat the client is not owed.
+     */
+    chart: (0, pg_core_1.jsonb)('chart').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+}, (table) => [
+    (0, pg_core_1.unique)('shot_chart_puzzles_puzzleDate_key').on(table.puzzleDate),
+    (0, pg_core_1.index)('shot_chart_puzzles_playerId_season_idx').on(table.playerId, table.season),
+]);
+/**
+ * One guess on a Shot Chart board, one row per guess.
+ *
+ * Kept per guess rather than as a single result row because the reveal ladder is
+ * driven by how many guesses have been spent, and a player who closes the tab
+ * mid-game has to come back to the same rung. `guessedPlayerId` is what they
+ * named; `correct` is frozen beside it so the answer can be reconstructed
+ * without re-reading a player who may since have been merged away.
+ *
+ * The unique key on the guess order is what makes the ladder trustworthy: the
+ * count of rows is the rung, so a duplicate submission cannot skip a clue or
+ * spend a sixth guess twice.
+ */
+exports.shotChartGuesses = (0, pg_core_1.pgTable)('shot_chart_guesses', {
+    id: id(),
+    userId: (0, pg_core_1.text)('userId')
+        .notNull()
+        .references(() => better_auth_schema_js_1.user.id, { onDelete: 'cascade' }),
+    puzzleId: (0, pg_core_1.text)('puzzleId')
+        .notNull()
+        .references(() => exports.shotChartPuzzles.id, { onDelete: 'cascade' }),
+    /** 1-based, so the rung a guess earned is just its own number. */
+    guessOrder: (0, pg_core_1.integer)('guessOrder').notNull(),
+    guessedPlayerId: (0, pg_core_1.text)('guessedPlayerId')
+        .notNull()
+        .references(() => exports.players.id),
+    correct: (0, pg_core_1.boolean)('correct').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+}, (table) => [
+    (0, pg_core_1.unique)('shot_chart_guesses_userId_puzzleId_guessOrder_key').on(table.userId, table.puzzleId, table.guessOrder),
+    (0, pg_core_1.index)('shot_chart_guesses_userId_puzzleId_idx').on(table.userId, table.puzzleId),
 ]);
