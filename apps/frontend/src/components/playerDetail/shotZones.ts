@@ -60,8 +60,6 @@ interface ZoneGeometry {
    * rotated corner strip or the restricted area.
    */
   labelLayout?: 'stacked' | 'inline';
-  /** Multiplier on the label's type size, for zones too small for the default. */
-  labelScale?: number;
 }
 
 /** A zone's definition from the shared taxonomy, plus how to draw it. */
@@ -189,10 +187,12 @@ const ZONE_GEOMETRY: Readonly<Record<ShotZoneId, ZoneGeometry>> = {
     outline: [arc(COURT.restrictedRadius, -180, 180, 6)],
     // Centred in the free space inside the circle: the rim and backboard take
     // the bottom of it, so the block sits above them and clears the arc above.
-    labelAt: [[0, 23]],
-    // Smaller than the other zones' type: the circle is only 8 ft across, and
-    // the widest line is the made/attempted, which the stack keeps off the arc.
-    labelScale: 0.56,
+    //
+    // Set at the same type size as every other zone. The circle is the tightest
+    // zone on the chart, so the block sits high enough that its widest line
+    // clears the arc — a smaller type here made the busiest zone the hardest one
+    // to read.
+    labelAt: [[0, 25]],
   },
   paint: {
     outline: PAINT_OUTLINE,
@@ -232,12 +232,10 @@ const ZONE_GEOMETRY: Readonly<Record<ShotZoneId, ZoneGeometry>> = {
     outline: [mirror(WING_THREE_RIGHT)],
     // Pushed out past the arc, which otherwise cuts through the numbers.
     labelAt: [[-184, 195]],
-    labelScale: 0.92,
   },
   wingThreeRight: {
     outline: [WING_THREE_RIGHT],
     labelAt: [[184, 195]],
-    labelScale: 0.92,
   },
   topOfKeyThree: {
     outline: [
