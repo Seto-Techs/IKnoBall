@@ -8,225 +8,234 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root';
-import { Route as IndexRouteImport } from './routes/index';
-import { Route as ChangelogRouteImport } from './routes/changelog';
-import { Route as DashboardRouteImport } from './routes/dashboard';
-import { Route as GamesRouteImport } from './routes/games';
-import { Route as OnboardingRouteImport } from './routes/onboarding';
-import { Route as PredictRouteImport } from './routes/predict';
-import { Route as PrivacyRouteImport } from './routes/privacy';
-import { Route as ProfileRouteImport } from './routes/profile';
-import { Route as RankingsRouteImport } from './routes/rankings';
-import { Route as SupportRouteImport } from './routes/support';
-import { Route as TermsRouteImport } from './routes/terms';
-import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password';
-import { Route as AuthLoginRouteImport } from './routes/auth/login';
-import { Route as AuthRegisterRouteImport } from './routes/auth/register';
-import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-password';
-import { Route as AuthVerifyRouteImport } from './routes/auth/verify';
-import { Route as AuthVerifyEmailRouteImport } from './routes/auth/verify-email';
-import { Route as GameGameIdRouteImport } from './routes/game.$gameId';
-import { Route as GamesLebronnectRouteImport } from './routes/games_.lebronnect';
-import { Route as PlayerPlayerIdRouteImport } from './routes/player.$playerId';
-import { Route as PrototypeBoxscoreRouteImport } from './routes/prototype.boxscore';
-import { Route as PrototypeShotzonesRouteImport } from './routes/prototype.shotzones';
-import { Route as SettingsDiscordRouteImport } from './routes/settings.discord';
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as ChangelogRouteImport } from './routes/changelog'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as GamesRouteImport } from './routes/games'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PredictRouteImport } from './routes/predict'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as RankingsRouteImport } from './routes/rankings'
+import { Route as SupportRouteImport } from './routes/support'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
+import { Route as AuthLoginRouteImport } from './routes/auth/login'
+import { Route as AuthRegisterRouteImport } from './routes/auth/register'
+import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-password'
+import { Route as AuthVerifyRouteImport } from './routes/auth/verify'
+import { Route as AuthVerifyEmailRouteImport } from './routes/auth/verify-email'
+import { Route as GameGameIdRouteImport } from './routes/game.$gameId'
+import { Route as GamesLebronnectRouteImport } from './routes/games_.lebronnect'
+import { Route as GamesShotchartRouteImport } from './routes/games_.shotchart'
+import { Route as PlayerPlayerIdRouteImport } from './routes/player.$playerId'
+import { Route as PrototypeBoxscoreRouteImport } from './routes/prototype.boxscore'
+import { Route as PrototypeShotzonesRouteImport } from './routes/prototype.shotzones'
+import { Route as SettingsDiscordRouteImport } from './routes/settings.discord'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ChangelogRoute = ChangelogRouteImport.update({
   id: '/changelog',
   path: '/changelog',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const GamesRoute = GamesRouteImport.update({
   id: '/games',
   path: '/games',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const PredictRoute = PredictRouteImport.update({
   id: '/predict',
   path: '/predict',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const RankingsRoute = RankingsRouteImport.update({
   id: '/rankings',
   path: '/rankings',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
   id: '/auth/forgot-password',
   path: '/auth/forgot-password',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/auth/login',
   path: '/auth/login',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const AuthRegisterRoute = AuthRegisterRouteImport.update({
   id: '/auth/register',
   path: '/auth/register',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
   id: '/auth/reset-password',
   path: '/auth/reset-password',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const AuthVerifyRoute = AuthVerifyRouteImport.update({
   id: '/auth/verify',
   path: '/auth/verify',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
   id: '/auth/verify-email',
   path: '/auth/verify-email',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const GameGameIdRoute = GameGameIdRouteImport.update({
   id: '/game/$gameId',
   path: '/game/$gameId',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const GamesLebronnectRoute = GamesLebronnectRouteImport.update({
   id: '/games_/lebronnect',
   path: '/games/lebronnect',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
+const GamesShotchartRoute = GamesShotchartRouteImport.update({
+  id: '/games_/shotchart',
+  path: '/games/shotchart',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlayerPlayerIdRoute = PlayerPlayerIdRouteImport.update({
   id: '/player/$playerId',
   path: '/player/$playerId',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const PrototypeBoxscoreRoute = PrototypeBoxscoreRouteImport.update({
   id: '/prototype/boxscore',
   path: '/prototype/boxscore',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const PrototypeShotzonesRoute = PrototypeShotzonesRouteImport.update({
   id: '/prototype/shotzones',
   path: '/prototype/shotzones',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const SettingsDiscordRoute = SettingsDiscordRouteImport.update({
   id: '/settings/discord',
   path: '/settings/discord',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute;
-  '/changelog': typeof ChangelogRoute;
-  '/dashboard': typeof DashboardRoute;
-  '/games': typeof GamesRoute;
-  '/onboarding': typeof OnboardingRoute;
-  '/predict': typeof PredictRoute;
-  '/privacy': typeof PrivacyRoute;
-  '/profile': typeof ProfileRoute;
-  '/rankings': typeof RankingsRoute;
-  '/support': typeof SupportRoute;
-  '/terms': typeof TermsRoute;
-  '/auth/forgot-password': typeof AuthForgotPasswordRoute;
-  '/auth/login': typeof AuthLoginRoute;
-  '/auth/register': typeof AuthRegisterRoute;
-  '/auth/reset-password': typeof AuthResetPasswordRoute;
-  '/auth/verify': typeof AuthVerifyRoute;
-  '/auth/verify-email': typeof AuthVerifyEmailRoute;
-  '/game/$gameId': typeof GameGameIdRoute;
-  '/games/lebronnect': typeof GamesLebronnectRoute;
-  '/player/$playerId': typeof PlayerPlayerIdRoute;
-  '/prototype/boxscore': typeof PrototypeBoxscoreRoute;
-  '/prototype/shotzones': typeof PrototypeShotzonesRoute;
-  '/settings/discord': typeof SettingsDiscordRoute;
+  '/': typeof IndexRoute
+  '/changelog': typeof ChangelogRoute
+  '/dashboard': typeof DashboardRoute
+  '/games': typeof GamesRoute
+  '/onboarding': typeof OnboardingRoute
+  '/predict': typeof PredictRoute
+  '/privacy': typeof PrivacyRoute
+  '/profile': typeof ProfileRoute
+  '/rankings': typeof RankingsRoute
+  '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/register': typeof AuthRegisterRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/verify': typeof AuthVerifyRoute
+  '/auth/verify-email': typeof AuthVerifyEmailRoute
+  '/game/$gameId': typeof GameGameIdRoute
+  '/games/lebronnect': typeof GamesLebronnectRoute
+  '/games/shotchart': typeof GamesShotchartRoute
+  '/player/$playerId': typeof PlayerPlayerIdRoute
+  '/prototype/boxscore': typeof PrototypeBoxscoreRoute
+  '/prototype/shotzones': typeof PrototypeShotzonesRoute
+  '/settings/discord': typeof SettingsDiscordRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute;
-  '/changelog': typeof ChangelogRoute;
-  '/dashboard': typeof DashboardRoute;
-  '/games': typeof GamesRoute;
-  '/onboarding': typeof OnboardingRoute;
-  '/predict': typeof PredictRoute;
-  '/privacy': typeof PrivacyRoute;
-  '/profile': typeof ProfileRoute;
-  '/rankings': typeof RankingsRoute;
-  '/support': typeof SupportRoute;
-  '/terms': typeof TermsRoute;
-  '/auth/forgot-password': typeof AuthForgotPasswordRoute;
-  '/auth/login': typeof AuthLoginRoute;
-  '/auth/register': typeof AuthRegisterRoute;
-  '/auth/reset-password': typeof AuthResetPasswordRoute;
-  '/auth/verify': typeof AuthVerifyRoute;
-  '/auth/verify-email': typeof AuthVerifyEmailRoute;
-  '/game/$gameId': typeof GameGameIdRoute;
-  '/games/lebronnect': typeof GamesLebronnectRoute;
-  '/player/$playerId': typeof PlayerPlayerIdRoute;
-  '/prototype/boxscore': typeof PrototypeBoxscoreRoute;
-  '/prototype/shotzones': typeof PrototypeShotzonesRoute;
-  '/settings/discord': typeof SettingsDiscordRoute;
+  '/': typeof IndexRoute
+  '/changelog': typeof ChangelogRoute
+  '/dashboard': typeof DashboardRoute
+  '/games': typeof GamesRoute
+  '/onboarding': typeof OnboardingRoute
+  '/predict': typeof PredictRoute
+  '/privacy': typeof PrivacyRoute
+  '/profile': typeof ProfileRoute
+  '/rankings': typeof RankingsRoute
+  '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/register': typeof AuthRegisterRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/verify': typeof AuthVerifyRoute
+  '/auth/verify-email': typeof AuthVerifyEmailRoute
+  '/game/$gameId': typeof GameGameIdRoute
+  '/games/lebronnect': typeof GamesLebronnectRoute
+  '/games/shotchart': typeof GamesShotchartRoute
+  '/player/$playerId': typeof PlayerPlayerIdRoute
+  '/prototype/boxscore': typeof PrototypeBoxscoreRoute
+  '/prototype/shotzones': typeof PrototypeShotzonesRoute
+  '/settings/discord': typeof SettingsDiscordRoute
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport;
-  '/': typeof IndexRoute;
-  '/changelog': typeof ChangelogRoute;
-  '/dashboard': typeof DashboardRoute;
-  '/games': typeof GamesRoute;
-  '/onboarding': typeof OnboardingRoute;
-  '/predict': typeof PredictRoute;
-  '/privacy': typeof PrivacyRoute;
-  '/profile': typeof ProfileRoute;
-  '/rankings': typeof RankingsRoute;
-  '/support': typeof SupportRoute;
-  '/terms': typeof TermsRoute;
-  '/auth/forgot-password': typeof AuthForgotPasswordRoute;
-  '/auth/login': typeof AuthLoginRoute;
-  '/auth/register': typeof AuthRegisterRoute;
-  '/auth/reset-password': typeof AuthResetPasswordRoute;
-  '/auth/verify': typeof AuthVerifyRoute;
-  '/auth/verify-email': typeof AuthVerifyEmailRoute;
-  '/game/$gameId': typeof GameGameIdRoute;
-  '/games_/lebronnect': typeof GamesLebronnectRoute;
-  '/player/$playerId': typeof PlayerPlayerIdRoute;
-  '/prototype/boxscore': typeof PrototypeBoxscoreRoute;
-  '/prototype/shotzones': typeof PrototypeShotzonesRoute;
-  '/settings/discord': typeof SettingsDiscordRoute;
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/changelog': typeof ChangelogRoute
+  '/dashboard': typeof DashboardRoute
+  '/games': typeof GamesRoute
+  '/onboarding': typeof OnboardingRoute
+  '/predict': typeof PredictRoute
+  '/privacy': typeof PrivacyRoute
+  '/profile': typeof ProfileRoute
+  '/rankings': typeof RankingsRoute
+  '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/register': typeof AuthRegisterRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/verify': typeof AuthVerifyRoute
+  '/auth/verify-email': typeof AuthVerifyEmailRoute
+  '/game/$gameId': typeof GameGameIdRoute
+  '/games_/lebronnect': typeof GamesLebronnectRoute
+  '/games_/shotchart': typeof GamesShotchartRoute
+  '/player/$playerId': typeof PlayerPlayerIdRoute
+  '/prototype/boxscore': typeof PrototypeBoxscoreRoute
+  '/prototype/shotzones': typeof PrototypeShotzonesRoute
+  '/settings/discord': typeof SettingsDiscordRoute
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath;
+  fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/changelog'
@@ -247,11 +256,12 @@ export interface FileRouteTypes {
     | '/auth/verify-email'
     | '/game/$gameId'
     | '/games/lebronnect'
+    | '/games/shotchart'
     | '/player/$playerId'
     | '/prototype/boxscore'
     | '/prototype/shotzones'
-    | '/settings/discord';
-  fileRoutesByTo: FileRoutesByTo;
+    | '/settings/discord'
+  fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/changelog'
@@ -272,10 +282,11 @@ export interface FileRouteTypes {
     | '/auth/verify-email'
     | '/game/$gameId'
     | '/games/lebronnect'
+    | '/games/shotchart'
     | '/player/$playerId'
     | '/prototype/boxscore'
     | '/prototype/shotzones'
-    | '/settings/discord';
+    | '/settings/discord'
   id:
     | '__root__'
     | '/'
@@ -297,201 +308,210 @@ export interface FileRouteTypes {
     | '/auth/verify-email'
     | '/game/$gameId'
     | '/games_/lebronnect'
+    | '/games_/shotchart'
     | '/player/$playerId'
     | '/prototype/boxscore'
     | '/prototype/shotzones'
-    | '/settings/discord';
-  fileRoutesById: FileRoutesById;
+    | '/settings/discord'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute;
-  ChangelogRoute: typeof ChangelogRoute;
-  DashboardRoute: typeof DashboardRoute;
-  GamesRoute: typeof GamesRoute;
-  OnboardingRoute: typeof OnboardingRoute;
-  PredictRoute: typeof PredictRoute;
-  PrivacyRoute: typeof PrivacyRoute;
-  ProfileRoute: typeof ProfileRoute;
-  RankingsRoute: typeof RankingsRoute;
-  SupportRoute: typeof SupportRoute;
-  TermsRoute: typeof TermsRoute;
-  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute;
-  AuthLoginRoute: typeof AuthLoginRoute;
-  AuthRegisterRoute: typeof AuthRegisterRoute;
-  AuthResetPasswordRoute: typeof AuthResetPasswordRoute;
-  AuthVerifyRoute: typeof AuthVerifyRoute;
-  AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute;
-  GameGameIdRoute: typeof GameGameIdRoute;
-  GamesLebronnectRoute: typeof GamesLebronnectRoute;
-  PlayerPlayerIdRoute: typeof PlayerPlayerIdRoute;
-  PrototypeBoxscoreRoute: typeof PrototypeBoxscoreRoute;
-  PrototypeShotzonesRoute: typeof PrototypeShotzonesRoute;
-  SettingsDiscordRoute: typeof SettingsDiscordRoute;
+  IndexRoute: typeof IndexRoute
+  ChangelogRoute: typeof ChangelogRoute
+  DashboardRoute: typeof DashboardRoute
+  GamesRoute: typeof GamesRoute
+  OnboardingRoute: typeof OnboardingRoute
+  PredictRoute: typeof PredictRoute
+  PrivacyRoute: typeof PrivacyRoute
+  ProfileRoute: typeof ProfileRoute
+  RankingsRoute: typeof RankingsRoute
+  SupportRoute: typeof SupportRoute
+  TermsRoute: typeof TermsRoute
+  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
+  AuthLoginRoute: typeof AuthLoginRoute
+  AuthRegisterRoute: typeof AuthRegisterRoute
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
+  AuthVerifyRoute: typeof AuthVerifyRoute
+  AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
+  GameGameIdRoute: typeof GameGameIdRoute
+  GamesLebronnectRoute: typeof GamesLebronnectRoute
+  GamesShotchartRoute: typeof GamesShotchartRoute
+  PlayerPlayerIdRoute: typeof PlayerPlayerIdRoute
+  PrototypeBoxscoreRoute: typeof PrototypeBoxscoreRoute
+  PrototypeShotzonesRoute: typeof PrototypeShotzonesRoute
+  SettingsDiscordRoute: typeof SettingsDiscordRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/': {
-      id: '/';
-      path: '/';
-      fullPath: '/';
-      preLoaderRoute: typeof IndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/changelog': {
-      id: '/changelog';
-      path: '/changelog';
-      fullPath: '/changelog';
-      preLoaderRoute: typeof ChangelogRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/changelog'
+      path: '/changelog'
+      fullPath: '/changelog'
+      preLoaderRoute: typeof ChangelogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
-      id: '/dashboard';
-      path: '/dashboard';
-      fullPath: '/dashboard';
-      preLoaderRoute: typeof DashboardRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/games': {
-      id: '/games';
-      path: '/games';
-      fullPath: '/games';
-      preLoaderRoute: typeof GamesRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/games'
+      path: '/games'
+      fullPath: '/games'
+      preLoaderRoute: typeof GamesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding': {
-      id: '/onboarding';
-      path: '/onboarding';
-      fullPath: '/onboarding';
-      preLoaderRoute: typeof OnboardingRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/predict': {
-      id: '/predict';
-      path: '/predict';
-      fullPath: '/predict';
-      preLoaderRoute: typeof PredictRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/predict'
+      path: '/predict'
+      fullPath: '/predict'
+      preLoaderRoute: typeof PredictRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
-      id: '/privacy';
-      path: '/privacy';
-      fullPath: '/privacy';
-      preLoaderRoute: typeof PrivacyRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
-      id: '/profile';
-      path: '/profile';
-      fullPath: '/profile';
-      preLoaderRoute: typeof ProfileRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rankings': {
-      id: '/rankings';
-      path: '/rankings';
-      fullPath: '/rankings';
-      preLoaderRoute: typeof RankingsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/rankings'
+      path: '/rankings'
+      fullPath: '/rankings'
+      preLoaderRoute: typeof RankingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/support': {
-      id: '/support';
-      path: '/support';
-      fullPath: '/support';
-      preLoaderRoute: typeof SupportRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
-      id: '/terms';
-      path: '/terms';
-      fullPath: '/terms';
-      preLoaderRoute: typeof TermsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/forgot-password': {
-      id: '/auth/forgot-password';
-      path: '/auth/forgot-password';
-      fullPath: '/auth/forgot-password';
-      preLoaderRoute: typeof AuthForgotPasswordRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/auth/forgot-password'
+      path: '/auth/forgot-password'
+      fullPath: '/auth/forgot-password'
+      preLoaderRoute: typeof AuthForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/login': {
-      id: '/auth/login';
-      path: '/auth/login';
-      fullPath: '/auth/login';
-      preLoaderRoute: typeof AuthLoginRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/auth/login'
+      path: '/auth/login'
+      fullPath: '/auth/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/register': {
-      id: '/auth/register';
-      path: '/auth/register';
-      fullPath: '/auth/register';
-      preLoaderRoute: typeof AuthRegisterRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/auth/register'
+      path: '/auth/register'
+      fullPath: '/auth/register'
+      preLoaderRoute: typeof AuthRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/reset-password': {
-      id: '/auth/reset-password';
-      path: '/auth/reset-password';
-      fullPath: '/auth/reset-password';
-      preLoaderRoute: typeof AuthResetPasswordRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/auth/reset-password'
+      path: '/auth/reset-password'
+      fullPath: '/auth/reset-password'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/verify': {
-      id: '/auth/verify';
-      path: '/auth/verify';
-      fullPath: '/auth/verify';
-      preLoaderRoute: typeof AuthVerifyRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/auth/verify'
+      path: '/auth/verify'
+      fullPath: '/auth/verify'
+      preLoaderRoute: typeof AuthVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/verify-email': {
-      id: '/auth/verify-email';
-      path: '/auth/verify-email';
-      fullPath: '/auth/verify-email';
-      preLoaderRoute: typeof AuthVerifyEmailRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/auth/verify-email'
+      path: '/auth/verify-email'
+      fullPath: '/auth/verify-email'
+      preLoaderRoute: typeof AuthVerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/game/$gameId': {
-      id: '/game/$gameId';
-      path: '/game/$gameId';
-      fullPath: '/game/$gameId';
-      preLoaderRoute: typeof GameGameIdRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/game/$gameId'
+      path: '/game/$gameId'
+      fullPath: '/game/$gameId'
+      preLoaderRoute: typeof GameGameIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/games_/lebronnect': {
-      id: '/games_/lebronnect';
-      path: '/games/lebronnect';
-      fullPath: '/games/lebronnect';
-      preLoaderRoute: typeof GamesLebronnectRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/games_/lebronnect'
+      path: '/games/lebronnect'
+      fullPath: '/games/lebronnect'
+      preLoaderRoute: typeof GamesLebronnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games_/shotchart': {
+      id: '/games_/shotchart'
+      path: '/games/shotchart'
+      fullPath: '/games/shotchart'
+      preLoaderRoute: typeof GamesShotchartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/player/$playerId': {
-      id: '/player/$playerId';
-      path: '/player/$playerId';
-      fullPath: '/player/$playerId';
-      preLoaderRoute: typeof PlayerPlayerIdRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/player/$playerId'
+      path: '/player/$playerId'
+      fullPath: '/player/$playerId'
+      preLoaderRoute: typeof PlayerPlayerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/prototype/boxscore': {
-      id: '/prototype/boxscore';
-      path: '/prototype/boxscore';
-      fullPath: '/prototype/boxscore';
-      preLoaderRoute: typeof PrototypeBoxscoreRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/prototype/boxscore'
+      path: '/prototype/boxscore'
+      fullPath: '/prototype/boxscore'
+      preLoaderRoute: typeof PrototypeBoxscoreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/prototype/shotzones': {
-      id: '/prototype/shotzones';
-      path: '/prototype/shotzones';
-      fullPath: '/prototype/shotzones';
-      preLoaderRoute: typeof PrototypeShotzonesRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/prototype/shotzones'
+      path: '/prototype/shotzones'
+      fullPath: '/prototype/shotzones'
+      preLoaderRoute: typeof PrototypeShotzonesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/discord': {
-      id: '/settings/discord';
-      path: '/settings/discord';
-      fullPath: '/settings/discord';
-      preLoaderRoute: typeof SettingsDiscordRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/settings/discord'
+      path: '/settings/discord'
+      fullPath: '/settings/discord'
+      preLoaderRoute: typeof SettingsDiscordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -515,11 +535,12 @@ const rootRouteChildren: RootRouteChildren = {
   AuthVerifyEmailRoute: AuthVerifyEmailRoute,
   GameGameIdRoute: GameGameIdRoute,
   GamesLebronnectRoute: GamesLebronnectRoute,
+  GamesShotchartRoute: GamesShotchartRoute,
   PlayerPlayerIdRoute: PlayerPlayerIdRoute,
   PrototypeBoxscoreRoute: PrototypeBoxscoreRoute,
   PrototypeShotzonesRoute: PrototypeShotzonesRoute,
   SettingsDiscordRoute: SettingsDiscordRoute,
-};
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>();
+  ._addFileTypes<FileRouteTypes>()
