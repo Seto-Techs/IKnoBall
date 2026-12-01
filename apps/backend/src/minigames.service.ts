@@ -16,6 +16,7 @@ import {
   teams,
 } from '@iknoball/database';
 import { DatabaseService } from './infrastructure/database/database.service';
+import { fold, puzzleDate, puzzleNumber, rankOf, seedOf, shiftDate } from './common/daily';
 import {
   buildGraph,
   distanceBetween,
@@ -30,13 +31,6 @@ import {
 
 /** The slug stored with every result. The shelf's other games will use their own. */
 const GAME = 'lebronnect';
-
-/**
- * The puzzle's clock. A daily runs out at midnight Eastern, the way the sports
- * day does everywhere else on the site, so the reset is one fact rather than one
- * per viewer's timezone.
- */
-const RESET_TIMEZONE = 'America/New_York';
 
 /**
  * Day one. Puzzle numbers count from here and never move.
@@ -116,41 +110,6 @@ export type ConnectStats = {
     blocks: number;
   }[];
 };
-
-/** `2026-11-09` for the current Eastern date. */
-export function puzzleDate(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: RESET_TIMEZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now);
-  const read = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? '';
-  return `${read('year')}-${read('month')}-${read('day')}`;
-}
-
-/** Puzzle 1 is the epoch day; every day after is one higher. */
-export function puzzleNumber(date: string): number {
-  const [year, month, day] = date.split('-').map(Number);
-  return Math.floor((Date.UTC(year, month - 1, day) - EPOCH) / 86_400_000) + 1;
-}
-
-/** `2026-11-09` ± n days, as a `YYYY-MM-DD` string. */
-function shiftDate(date: string, days: number): string {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
-}
-
-/** Deterministic 32-bit hash, so a date always draws the same pair. */
-function seedOf(text: string): number {
-  let hash = 2166136261;
-  for (let index = 0; index < text.length; index++) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
 
 @Injectable()
 export class MinigamesService {
@@ -343,7 +302,7 @@ export class MinigamesService {
         .values({
           game: GAME,
           puzzleDate: date,
-          puzzleNumber: puzzleNumber(date),
+          puzzleNumber: puzzleNumber(date, EPOCH),
           seed,
           startPlayerId: pick.a.id,
           targetPlayerId: pick.b.id,
@@ -638,28 +597,4 @@ export class MinigamesService {
       })),
     };
   }
-}
-
-/**
- * Fold diacritics and case so `Doncic` finds `Dončić`, matching what the global
- * search does with the same names.
- */
-function fold(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
-
-/**
- * Rank a name against a folded query: exact > prefix > word-prefix (so `ball`
- * finds `LaMelo Ball`) > substring. Lower is better; null means no match.
- */
-function rankOf(name: string, needle: string): number | null {
-  const folded = fold(name);
-  if (folded === needle) return 0;
-  if (folded.startsWith(needle)) return 1;
-  if (folded.split(/\s+/).some((word) => word.startsWith(needle))) return 2;
-  if (folded.includes(needle)) return 3;
-  return null;
 }
