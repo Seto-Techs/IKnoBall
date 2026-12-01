@@ -4,8 +4,8 @@ The play surface. A Discord Activity — a React app that runs inside Discord's
 iframe, launched from a channel by the `/iknoball` command (or from the App
 Launcher).
 
-It replaces the bot as the place where people play: picks, Lebronnect, and the
-leaderboard. The bot keeps doing notifications.
+It replaces the bot as the place where people play: picks, Lebronnect, Shot
+Chart, and the leaderboard. The bot keeps doing notifications.
 
 ```bash
 bun run activity        # turbo run dev --filter=activity (port 5174)

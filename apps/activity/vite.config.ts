@@ -18,6 +18,20 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // The shared packages build to CommonJS, which is what the worker and the
+      // backend want, and Vite cannot do CommonJS interop for a linked workspace
+      // dep — the browser would get raw `exports.` calls. Pointing them at their
+      // TypeScript source lets Vite compile them like any other app file; types
+      // still come from the package's own build through node_modules.
+      //
+      // The chart subpath comes first: the alias matcher takes the first entry
+      // whose prefix fits, so the bare package would otherwise swallow it and
+      // resolve `src/index.ts/chart`.
+      '@iknoball/shot-zones/chart': path.resolve(
+        __dirname,
+        '../../packages/shot-zones/src/chart.ts',
+      ),
+      '@iknoball/shot-zones': path.resolve(__dirname, '../../packages/shot-zones/src/index.ts'),
     },
   },
   server: {
