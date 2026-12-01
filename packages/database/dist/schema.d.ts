@@ -5967,15 +5967,16 @@ export declare const discordLinks: import("drizzle-orm/pg-core").PgTableWithColu
  * Per-guild configuration, written by `/setup`.
  *
  * The row is kept when the bot is removed (`leftAt` set) rather than deleted, so
- * a reinstall restores the channel and posting hour instead of asking the admin
- * to configure the server again — and so a server board's history still has a
- * guild to belong to. `guildId` is the Discord id and the primary key: there is
- * exactly one config per server and nothing else to key it by.
+ * a reinstall restores the channel instead of asking the admin to configure the
+ * server again — and so a server board's history still has a guild to belong to.
+ * `guildId` is the Discord id and the primary key: there is exactly one config
+ * per server and nothing else to key it by.
  *
- * The defaults are what make the bot work before `/setup` is run: 9am in
- * `America/New_York` is the NBA convention. Posting still needs a `channelId`,
- * which the admin must supply, so a defaulted row cannot post into a guessed
- * channel.
+ * **`postHour` and `timezone` are vestigial.** They were the per-guild posting
+ * hour; the board now goes out on one ET schedule for every guild (15 minutes
+ * after the last final, or noon ET, whichever is later), so nothing writes or
+ * reads either column. They stay because dropping them would be a migration for
+ * no behaviour, and a later per-guild schedule could want them back.
  */
 export declare const discordGuilds: import("drizzle-orm/pg-core").PgTableWithColumns<{
     name: "discord_guilds";
@@ -6648,6 +6649,341 @@ export declare const miniGameResults: import("drizzle-orm/pg-core").PgTableWithC
         updatedAt: import("drizzle-orm/pg-core").PgColumn<{
             name: "updatedAt";
             tableName: "mini_game_results";
+            dataType: "date";
+            columnType: "PgTimestamp";
+            data: Date;
+            driverParam: string;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+    };
+    dialect: "pg";
+}>;
+/**
+ * One published Shot Chart board, one row per day.
+ *
+ * The board is a player-season, not a player: the season is on the card from the
+ * first frame, and the same man's chart in two years is two different puzzles.
+ * Only the identity is stored — the player, the year, and the tallies below.
+ *
+ * `chart` is the tallies, frozen at publication, and that is deliberate. The
+ * twelve zone numbers are the clue: a mid-season re-import that added a game to
+ * the player's totals would otherwise move the answer under someone who is
+ * halfway through the day, and would move it differently for every reader
+ * depending on when they opened it. Freezing also keeps the league baseline that
+ * colours the chart fixed, so the picture a player reasoned from does not change
+ * colour while they are reasoning from it.
+ *
+ * The unique key is "the first publication wins", as with the other shelf game:
+ * a second writer hits the constraint rather than replacing a board that people
+ * are already solving.
+ */
+export declare const shotChartPuzzles: import("drizzle-orm/pg-core").PgTableWithColumns<{
+    name: "shot_chart_puzzles";
+    schema: undefined;
+    columns: {
+        id: import("drizzle-orm/pg-core").PgColumn<{
+            name: "id";
+            tableName: "shot_chart_puzzles";
+            dataType: "string";
+            columnType: "PgText";
+            data: string;
+            driverParam: string;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: true;
+            isAutoincrement: false;
+            hasRuntimeDefault: true;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        puzzleDate: import("drizzle-orm/pg-core").PgColumn<{
+            name: "puzzleDate";
+            tableName: "shot_chart_puzzles";
+            dataType: "string";
+            columnType: "PgDateString";
+            data: string;
+            driverParam: string;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        puzzleNumber: import("drizzle-orm/pg-core").PgColumn<{
+            name: "puzzleNumber";
+            tableName: "shot_chart_puzzles";
+            dataType: "number";
+            columnType: "PgInteger";
+            data: number;
+            driverParam: string | number;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        seed: import("drizzle-orm/pg-core").PgColumn<{
+            name: "seed";
+            tableName: "shot_chart_puzzles";
+            dataType: "number";
+            columnType: "PgBigInt53";
+            data: number;
+            driverParam: string | number;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        playerId: import("drizzle-orm/pg-core").PgColumn<{
+            name: "playerId";
+            tableName: "shot_chart_puzzles";
+            dataType: "string";
+            columnType: "PgText";
+            data: string;
+            driverParam: string;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        season: import("drizzle-orm/pg-core").PgColumn<{
+            name: "season";
+            tableName: "shot_chart_puzzles";
+            dataType: "string";
+            columnType: "PgText";
+            data: string;
+            driverParam: string;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        chart: import("drizzle-orm/pg-core").PgColumn<{
+            name: "chart";
+            tableName: "shot_chart_puzzles";
+            dataType: "json";
+            columnType: "PgJsonb";
+            data: unknown;
+            driverParam: unknown;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        createdAt: import("drizzle-orm/pg-core").PgColumn<{
+            name: "createdAt";
+            tableName: "shot_chart_puzzles";
+            dataType: "date";
+            columnType: "PgTimestamp";
+            data: Date;
+            driverParam: string;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
+            name: "updatedAt";
+            tableName: "shot_chart_puzzles";
+            dataType: "date";
+            columnType: "PgTimestamp";
+            data: Date;
+            driverParam: string;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+    };
+    dialect: "pg";
+}>;
+/**
+ * One guess on a Shot Chart board, one row per guess.
+ *
+ * Kept per guess rather than as a single result row because the reveal ladder is
+ * driven by how many guesses have been spent, and a player who closes the tab
+ * mid-game has to come back to the same rung. `guessedPlayerId` is what they
+ * named; `correct` is frozen beside it so the answer can be reconstructed
+ * without re-reading a player who may since have been merged away.
+ *
+ * The unique key on the guess order is what makes the ladder trustworthy: the
+ * count of rows is the rung, so a duplicate submission cannot skip a clue or
+ * spend a sixth guess twice.
+ */
+export declare const shotChartGuesses: import("drizzle-orm/pg-core").PgTableWithColumns<{
+    name: "shot_chart_guesses";
+    schema: undefined;
+    columns: {
+        id: import("drizzle-orm/pg-core").PgColumn<{
+            name: "id";
+            tableName: "shot_chart_guesses";
+            dataType: "string";
+            columnType: "PgText";
+            data: string;
+            driverParam: string;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: true;
+            isAutoincrement: false;
+            hasRuntimeDefault: true;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        userId: import("drizzle-orm/pg-core").PgColumn<{
+            name: "userId";
+            tableName: "shot_chart_guesses";
+            dataType: "string";
+            columnType: "PgText";
+            data: string;
+            driverParam: string;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        puzzleId: import("drizzle-orm/pg-core").PgColumn<{
+            name: "puzzleId";
+            tableName: "shot_chart_guesses";
+            dataType: "string";
+            columnType: "PgText";
+            data: string;
+            driverParam: string;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        guessOrder: import("drizzle-orm/pg-core").PgColumn<{
+            name: "guessOrder";
+            tableName: "shot_chart_guesses";
+            dataType: "number";
+            columnType: "PgInteger";
+            data: number;
+            driverParam: string | number;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        guessedPlayerId: import("drizzle-orm/pg-core").PgColumn<{
+            name: "guessedPlayerId";
+            tableName: "shot_chart_guesses";
+            dataType: "string";
+            columnType: "PgText";
+            data: string;
+            driverParam: string;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        correct: import("drizzle-orm/pg-core").PgColumn<{
+            name: "correct";
+            tableName: "shot_chart_guesses";
+            dataType: "boolean";
+            columnType: "PgBoolean";
+            data: boolean;
+            driverParam: boolean;
+            notNull: true;
+            hasDefault: false;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        createdAt: import("drizzle-orm/pg-core").PgColumn<{
+            name: "createdAt";
+            tableName: "shot_chart_guesses";
+            dataType: "date";
+            columnType: "PgTimestamp";
+            data: Date;
+            driverParam: string;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: undefined;
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
+        updatedAt: import("drizzle-orm/pg-core").PgColumn<{
+            name: "updatedAt";
+            tableName: "shot_chart_guesses";
             dataType: "date";
             columnType: "PgTimestamp";
             data: Date;

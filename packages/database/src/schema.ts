@@ -857,3 +857,94 @@ export const miniGameResults = pgTable(
     ),
   ],
 );
+
+/**
+ * One published Shot Chart board, one row per day.
+ *
+ * The board is a player-season, not a player: the season is on the card from the
+ * first frame, and the same man's chart in two years is two different puzzles.
+ * Only the identity is stored — the player, the year, and the tallies below.
+ *
+ * `chart` is the tallies, frozen at publication, and that is deliberate. The
+ * twelve zone numbers are the clue: a mid-season re-import that added a game to
+ * the player's totals would otherwise move the answer under someone who is
+ * halfway through the day, and would move it differently for every reader
+ * depending on when they opened it. Freezing also keeps the league baseline that
+ * colours the chart fixed, so the picture a player reasoned from does not change
+ * colour while they are reasoning from it.
+ *
+ * The unique key is "the first publication wins", as with the other shelf game:
+ * a second writer hits the constraint rather than replacing a board that people
+ * are already solving.
+ */
+export const shotChartPuzzles = pgTable(
+  'shot_chart_puzzles',
+  {
+    id: id(),
+    /** The puzzle's local date, so a day is a day whichever timezone it is read in. */
+    puzzleDate: date('puzzleDate').notNull(),
+    puzzleNumber: integer('puzzleNumber').notNull(),
+    /** The draw's seed, so the board can be rebuilt without guessing which pool drew it. */
+    seed: bigint('seed', { mode: 'number' }).notNull(),
+    playerId: text('playerId')
+      .notNull()
+      .references(() => players.id),
+    /** The season the chart is drawn from, and the one the card prints. */
+    season: text('season').notNull(),
+    /**
+     * The board as it stood when it was published: `{ season, totalFga,
+     * totalFgm, zones, leagueFgPct }`, the same shape the player page's chart
+     * endpoint serves. The answer's attributes are *not* here — those are read at
+     * reveal time, so the puzzle row never holds a stat the client is not owed.
+     */
+    chart: jsonb('chart').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    unique('shot_chart_puzzles_puzzleDate_key').on(table.puzzleDate),
+    index('shot_chart_puzzles_playerId_season_idx').on(table.playerId, table.season),
+  ],
+);
+
+/**
+ * One guess on a Shot Chart board, one row per guess.
+ *
+ * Kept per guess rather than as a single result row because the reveal ladder is
+ * driven by how many guesses have been spent, and a player who closes the tab
+ * mid-game has to come back to the same rung. `guessedPlayerId` is what they
+ * named; `correct` is frozen beside it so the answer can be reconstructed
+ * without re-reading a player who may since have been merged away.
+ *
+ * The unique key on the guess order is what makes the ladder trustworthy: the
+ * count of rows is the rung, so a duplicate submission cannot skip a clue or
+ * spend a sixth guess twice.
+ */
+export const shotChartGuesses = pgTable(
+  'shot_chart_guesses',
+  {
+    id: id(),
+    userId: text('userId')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    puzzleId: text('puzzleId')
+      .notNull()
+      .references(() => shotChartPuzzles.id, { onDelete: 'cascade' }),
+    /** 1-based, so the rung a guess earned is just its own number. */
+    guessOrder: integer('guessOrder').notNull(),
+    guessedPlayerId: text('guessedPlayerId')
+      .notNull()
+      .references(() => players.id),
+    correct: boolean('correct').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    unique('shot_chart_guesses_userId_puzzleId_guessOrder_key').on(
+      table.userId,
+      table.puzzleId,
+      table.guessOrder,
+    ),
+    index('shot_chart_guesses_userId_puzzleId_idx').on(table.userId, table.puzzleId),
+  ],
+);
