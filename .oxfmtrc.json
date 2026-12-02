@@ -2,5 +2,11 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "singleQuote": true,
   "trailingComma": "all",
-  "ignorePatterns": [".turbo/**", "**/dist/**", "**/coverage/**", "**/node_modules/**"]
+  "ignorePatterns": [
+    ".turbo/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/node_modules/**",
+    "apps/frontend/src/routeTree.gen.ts"
+  ]
 }

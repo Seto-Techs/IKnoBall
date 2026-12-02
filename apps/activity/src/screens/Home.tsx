@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, Check, Flame, Link2, Sparkles, Target } from 'lucide-react';
+import { ArrowRight, Check, Crosshair, Flame, Link2, Target } from 'lucide-react';
 import {
   fetchLeaderboard,
   fetchNextSlate,
@@ -20,8 +20,10 @@ import {
   slateDay,
 } from '../lib/game-utils';
 import { fetchLebronnectMe, fetchPuzzle, headshotUrl, playerLabel } from '../lib/lebronnect';
+import { fetchShotChartMe, solvedIn } from '../lib/shotchart';
 import { Avatar, ErrorNote, Skeleton, TeamMark } from '../components/kit';
 import { ScoreMeter, gradeLabel } from '../components/connect/parts';
+import { ShotDiet } from '../components/shotchart/parts';
 import { buildClubIndex, resolveClub, type ClubIndex } from '../lib/teams';
 import type { Screen } from '../lib/nav';
 
@@ -35,10 +37,8 @@ import type { Screen } from '../lib/nav';
  * still owe picks; a card that shows three of tonight's games does not.
  *
  * The doors get equal columns: one when there is no room, two when there is,
- * three once a third card can hold its own width. The third card is a game that
- * has not opened yet, so below three-up it stops being a column and becomes a
- * clause in the footer line — it says nothing a player can act on, and a dead
- * card is worse than a sentence.
+ * three once a third card can hold its own width. All three are live games, so
+ * below three-up the third simply drops to the next row.
  *
  * The previews inside the cards are gated on height rather than width: a
  * mobile-landscape Discord window is about 390px tall, and there the cards keep
@@ -87,6 +87,7 @@ export function Home({ me, onOpen }: { me: Me; onOpen: (screen: Screen) => void 
   const picks = useResource(fetchPicks);
   const puzzle = useResource(fetchPuzzle);
   const lebronnect = useResource(fetchLebronnectMe);
+  const chart = useResource(fetchShotChartMe);
   const ranks = useResource(loadRanks);
   const teams = useResource(fetchTeams);
 
@@ -113,6 +114,20 @@ export function Home({ me, onOpen }: { me: Me; onOpen: (screen: Screen) => void 
   const picksKnown = picks.data !== undefined;
   const solved = lebronnect.data?.result ?? null;
   const streak = lebronnect.data?.stats.streak ?? 0;
+
+  // Shot Chart's door reads from one request — the board and the record — so its
+  // preview and its footer cannot disagree about today.
+  const chartPuzzle = chart.data?.puzzle ?? null;
+  const chartSolved = chartPuzzle ? solvedIn(chartPuzzle) : null;
+  const chartMisses = chartPuzzle ? chartPuzzle.history.filter((row) => !row.correct).length : 0;
+  const chartStreak = chart.data?.stats.streak ?? 0;
+  const chartStatus = !chartPuzzle
+    ? ''
+    : chartSolved !== null
+      ? `Solved in ${chartSolved}`
+      : chartPuzzle.finished
+        ? 'Missed today'
+        : `Guess ${chartMisses + 1} of ${chartPuzzle.maxGuesses}`;
 
   // A server segment is offered only when the server board actually has someone
   // on it. A DM launch has no guild at all, and a guild the bot has not mirrored
@@ -209,9 +224,7 @@ export function Home({ me, onOpen }: { me: Me; onOpen: (screen: Screen) => void 
 
         {/* The doors are peers, so they get equal columns: one when there is no
             room, two when there is, three once a third card can hold its own
-            width. Below three-up the coming-soon door is not worth a column —
-            it says nothing the player can act on — so it drops to the footer
-            line instead of disappearing. */}
+            width. Every card is a game that can be played today. */}
         <div className="grid gap-3 sm:grid-cols-2 [@media(min-width:1000px)]:grid-cols-3">
           <Door
             tone="light"
@@ -306,20 +319,7 @@ export function Home({ me, onOpen }: { me: Me; onOpen: (screen: Screen) => void 
               /* The streak is the one number that survives a reset, so it sits
                  in the corner of the card rather than in the block below,
                  which now only ever reports today. */
-              streak > 0 ? (
-                <span
-                  className="inline-flex items-center gap-1 rounded-md bg-brand-red px-2 py-1 text-white"
-                  title={`${streak} ${streak === 1 ? 'day' : 'days'} in a row`}
-                >
-                  <Flame className="h-3.5 w-3.5 text-brand-gold" aria-hidden />
-                  <span className="font-heading text-[13px] font-semibold leading-none tabular-nums">
-                    {streak}
-                  </span>
-                  <span className="font-heading text-[11px] font-semibold uppercase leading-none tracking-[0.08em] text-white/80">
-                    {streak === 1 ? 'day' : 'days'}
-                  </span>
-                </span>
-              ) : null
+              streak > 0 ? <StreakBadge days={streak} /> : null
             }
             note={
               solved
@@ -390,16 +390,63 @@ export function Home({ me, onOpen }: { me: Me; onOpen: (screen: Screen) => void 
             }
           />
 
-          <ComingSoon />
+          <Door
+            tone="light"
+            icon={<Crosshair className="h-5 w-5 text-brand-navy" aria-hidden />}
+            title="Shot Chart"
+            aside={chartPuzzle ? `Board #${chartPuzzle.number}` : 'Today’s chart'}
+            badge={chartStreak > 0 ? <StreakBadge days={chartStreak} /> : null}
+            note={
+              chartSolved !== null
+                ? 'Your guess is in. A new chart drops at midnight ET.'
+                : chartPuzzle?.finished
+                  ? 'Out of guesses today. The answer is on the board.'
+                  : 'One season of shot zones. Name the shooter in six guesses.'
+            }
+            cta={chartPuzzle?.finished ? 'See today’s result' : 'Play'}
+            onOpen={() => onOpen('shotchart')}
+            preview={
+              chartPuzzle ? (
+                /* The diet is the puzzle's own hook: three bands, and a centre
+                   and a guard read completely differently in them. */
+                <ShotDiet board={chartPuzzle.board} compact />
+              ) : chart.error ? null : (
+                /* The board is still being dealt. Three rows at the height the
+                   bars will have, so the card does not grow when they land. */
+                <div className="flex flex-col gap-2" aria-hidden>
+                  {[0, 1, 2].map((row) => (
+                    <div key={row} className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between">
+                        <Skeleton className="h-2.5 w-14 rounded bg-stone-200" />
+                        <Skeleton className="h-3 w-8 rounded bg-stone-200" />
+                      </div>
+                      <Skeleton className="h-1.5 rounded-full bg-stone-200" />
+                    </div>
+                  ))}
+                </div>
+              )
+            }
+            footer={
+              chartPuzzle ? (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-stone-500">
+                    {chartPuzzle.board.season}
+                  </span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500">
+                    {chartStatus}
+                  </span>
+                </div>
+              ) : chart.error ? null : (
+                <Skeleton className="h-[17px] w-full rounded bg-stone-200" />
+              )
+            }
+          />
         </div>
 
         {failed && <ErrorNote message={failed} />}
 
         <p className="text-center text-[12px] leading-relaxed text-stone-500">
-          Picks lock at tip-off · Lebronnect resets at midnight ET
-          {/* Below three-up the coming-soon door has no column to sit in, so it
-              becomes this clause. Same news, one line. */}
-          <span className="[@media(min-width:1000px)]:hidden"> · Another game on the way</span>
+          Picks lock at tip-off · Mini games reset at midnight ET
         </p>
       </div>
     </div>
@@ -596,30 +643,25 @@ function FaceSkeleton() {
 }
 
 /**
- * The third door, still shut. It gets a card only where the row has width to
- * spare; below that the footer line carries the same news in one sentence.
+ * A daily game's streak, as the corner badge both cards wear.
+ *
+ * It is the one number that survives a reset, so it sits in the card's header
+ * rather than in the block below, which only ever reports today.
  */
-function ComingSoon() {
+function StreakBadge({ days }: { days: number }) {
   return (
-    <article className="hidden flex-col justify-center rounded-xl border border-dashed border-brand-line bg-white/60 p-4 [@media(min-width:1000px)]:flex sm:p-5">
-      <div className="flex items-center gap-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-navy/5">
-          <Sparkles className="h-5 w-5 text-brand-navy/40" aria-hidden />
-        </span>
-        <h2 className="min-w-0 truncate font-heading text-[26px] font-semibold uppercase leading-none tracking-[0.03em] text-stone-400">
-          Coming soon
-        </h2>
-      </div>
-
-      <p className="mt-2.5 text-[13px] font-bold uppercase tracking-[0.12em] text-stone-300">
-        Next up
-      </p>
-
-      <p className="mt-2.5 text-[14px] leading-snug text-stone-500">
-        A third game for the flat board. Nothing to play yet — we&rsquo;ll put it here when it
-        opens.
-      </p>
-    </article>
+    <span
+      className="inline-flex items-center gap-1 rounded-md bg-brand-red px-2 py-1 text-white"
+      title={`${days} ${days === 1 ? 'day' : 'days'} in a row`}
+    >
+      <Flame className="h-3.5 w-3.5 text-brand-gold" aria-hidden />
+      <span className="font-heading text-[13px] font-semibold leading-none tabular-nums">
+        {days}
+      </span>
+      <span className="font-heading text-[11px] font-semibold uppercase leading-none tracking-[0.08em] text-white/80">
+        {days === 1 ? 'day' : 'days'}
+      </span>
+    </span>
   );
 }
 

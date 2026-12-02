@@ -7,11 +7,12 @@ import { ProfileSheet } from './components/Profile';
 import { Home } from './screens/Home';
 import { Predictions } from './screens/Predictions';
 import { Lebronnect } from './screens/Lebronnect';
+import { ShotChart } from './screens/ShotChart';
 import { Leaderboard } from './screens/Leaderboard';
 import type { Screen } from './lib/nav';
 
 /**
- * The shell: sign in, then one of four screens.
+ * The shell: sign in, then one of five screens.
  *
  * There is no login screen and no session UI, because inside Discord the only
  * identity that exists is the account that launched the activity. The SDK's code
@@ -75,6 +76,7 @@ export function App() {
         )}
         {screen === 'predictions' && <Predictions />}
         {screen === 'lebronnect' && <Lebronnect me={me} />}
+        {screen === 'shotchart' && <ShotChart />}
         {screen === 'leaderboard' && <Leaderboard me={me} />}
       </main>
 

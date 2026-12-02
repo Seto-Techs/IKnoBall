@@ -2,33 +2,29 @@ import { useId, useMemo, useRef, useState } from 'react';
 import {
   COURT,
   COURT_MARKINGS,
+  EFFICIENCY_STOPS,
   ZONES,
+  efficiencyFill,
   zoneFor,
   zonePath,
   type Attempt,
   type ShotZoneId,
   type ZoneStat,
-} from './shotZones';
+} from '@iknoball/shot-zones/chart';
 
 /** The half court, with a margin so the baseline and half court are not flush. */
 const VIEW = { x: -262, y: -420, width: 524, height: 480 };
 
 /**
- * Hot-zone fills, cold to hot: red for worse than the league, green for better.
+ * The type size for every zone's numbers, in court units.
  *
- * Red-to-green is the shot-chart convention and is what this chart uses. These
- * particular stops are chosen rather than inherited, because the usual picks
- * collapse under the most common colour deficiency: a red-to-green ramp drawn
- * from the obvious hues measures 6.6 end-to-end in CAM02-UCS under deuteranopia,
- * below the ~10 where two colours stop being reliably distinguishable, so "hot
- * here" and "cold here" render as the same olive. This set measures 24.4 — the
- * best of the red-green candidates tested — by separating the ends in lightness
- * as well as hue, which is what survives the deficiency.
+ * One size across the whole chart, because a reader compares the numbers from
+ * zone to zone and a size that drifts makes the comparison harder for no
+ * reason. No zone scales its label group any more: the tight ones — the
+ * restricted area and the wings — are placed so the full-size block clears
+ * their outlines.
  */
-const EFFICIENCY_STOPS = ['#A01C33', '#D08C92', '#F5F2EC', '#9BCF94', '#4CAF50'];
-
-/** Percentage points either side of the league average that span the ramp. */
-const SPREAD = 10;
+const LABEL_SIZE = 11;
 
 /**
  * The rule drawn along each zone boundary, over a white halo.
@@ -46,17 +42,6 @@ const ZONE_BORDER = '#4A443E';
 /** The halo behind the boundary rule, and its width. See `ZONE_BORDER`. */
 const ZONE_BORDER_HALO = '#FFFFFF';
 const ZONE_BORDER_HALO_WIDTH = 3;
-
-function rampColor(stops: readonly string[], t: number): string {
-  const clamped = Math.min(1, Math.max(0, t));
-  const span = (stops.length - 1) * clamped;
-  const low = Math.min(stops.length - 2, Math.floor(span));
-  const mix = span - low;
-  const parse = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const [a, b] = [parse(stops[low]), parse(stops[low + 1])];
-  const channel = (i: number) => Math.round(a[i] + (b[i] - a[i]) * mix);
-  return `rgb(${channel(0)} ${channel(1)} ${channel(2)})`;
-}
 
 export interface ShotZoneChartProps {
   /** One entry per zone, as `tallyByZone` returns them. */
@@ -117,11 +102,8 @@ export function ShotZoneChart({ stats, leagueFgPct, attempts, className }: ShotZ
     // neutral midpoint is a real value (exactly league average), and conflating
     // the two would read an empty zone as an average one. A zone the league has
     // no baseline for is drawn the same way, because there is nothing to be
-    // above or below.
-    if (!stat || stat.fga === 0 || stat.fgPct === null) return `url(#${hatchId})`;
-    const delta = versusLeague(stat);
-    if (delta === null) return `url(#${hatchId})`;
-    return rampColor(EFFICIENCY_STOPS, 0.5 + delta / (2 * SPREAD));
+    // above or below — which is also why `efficiencyFill` answers null.
+    return efficiencyFill(stat?.fgPct ?? null, leagueFgPct[id]) ?? `url(#${hatchId})`;
   };
 
   /** Where the pointer is, in court coordinates, or null when it is off-court. */
@@ -241,8 +223,13 @@ export function ShotZoneChart({ stats, leagueFgPct, attempts, className }: ShotZ
           ))}
         </g>
 
-        {/* Each zone's made/attempted, percentage and share of the player's
-            attempts. The white outline keeps the numbers legible on any fill. */}
+        {/* Each zone's made/attempted and percentage, in one type size across
+            the whole chart. A zone's share of the season is not printed here:
+            it is a property of the diet rather than of the spot, and three
+            numbers in a small zone forced the type down until neighbouring
+            zones disagreed about how big a number should be. The rail's shot
+            diet carries that share at the group level instead. The white
+            outline keeps the numbers legible on any fill. */}
         {ZONES.flatMap((zone) =>
           zone.labelAt.map((point, index) => {
             const stat = statById.get(zone.id);
@@ -251,18 +238,11 @@ export function ShotZoneChart({ stats, leagueFgPct, attempts, className }: ShotZ
             const pct = stat?.fgPct ?? null;
             const attemptsLabel = `${fgm}/${fga}`;
             const percentage = pct === null ? '—' : `${pct.toFixed(0)}%`;
-            // How much of the season's shot diet came from here. A zone's rate
-            // only means as much as the volume behind it, and the share is what
-            // says how much that is — a 3-of-5 zone and a 260-of-365 zone cannot
-            // read alike.
-            const share = totalFga > 0 && fga > 0 ? `${((fga / totalFga) * 100).toFixed(1)}%` : '—';
             const inline = zone.labelLayout === 'inline';
             return (
               <g
                 key={`${zone.id}-${index}`}
-                transform={`translate(${point[0]} ${-point[1]}) rotate(${
-                  zone.labelRotation ?? 0
-                }) scale(${zone.labelScale ?? 1})`}
+                transform={`translate(${point[0]} ${-point[1]}) rotate(${zone.labelRotation ?? 0})`}
                 textAnchor="middle"
                 dominantBaseline="middle"
                 opacity={hovered && hovered !== zone.id ? 0.3 : 1}
@@ -272,25 +252,31 @@ export function ShotZoneChart({ stats, leagueFgPct, attempts, className }: ShotZ
                 strokeLinejoin="round"
               >
                 {inline ? (
-                  <text fontSize={10} fontWeight={700} fill="#2A2622" strokeWidth={3.2}>
+                  <text fontSize={LABEL_SIZE} fontWeight={700} fill="#2A2622" strokeWidth={3.2}>
                     {attemptsLabel}
                     <tspan dx={5} fill="#4A443E">
                       {percentage}
                     </tspan>
-                    <tspan dx={5} fill="#6E6862">
-                      {share}
-                    </tspan>
                   </text>
                 ) : (
                   <>
-                    <text y={-11} fontSize={11} fontWeight={700} fill="#2A2622" strokeWidth={3.5}>
+                    <text
+                      y={-6}
+                      fontSize={LABEL_SIZE}
+                      fontWeight={700}
+                      fill="#2A2622"
+                      strokeWidth={3.5}
+                    >
                       {attemptsLabel}
                     </text>
-                    <text y={1} fontSize={9} fontWeight={700} fill="#4A443E" strokeWidth={3}>
+                    <text
+                      y={9}
+                      fontSize={LABEL_SIZE}
+                      fontWeight={700}
+                      fill="#4A443E"
+                      strokeWidth={3}
+                    >
                       {percentage}
-                    </text>
-                    <text y={13} fontSize={9} fontWeight={700} fill="#6E6862" strokeWidth={2.6}>
-                      {share}
                     </text>
                   </>
                 )}
@@ -318,12 +304,10 @@ export function ShotZoneChart({ stats, leagueFgPct, attempts, className }: ShotZ
           </svg>
           <span className="font-bold uppercase tracking-widest text-stone-500">No attempts</span>
         </span>
-        {/* Each zone carries three numbers, in this order. Named rather than
-            left to be inferred, because the third one is a proportion of the
-            whole season and a bare percentage reads as another rate. */}
-        <span className="font-bold uppercase tracking-widest text-stone-500">
-          Made/att · FG% · share of attempts
-        </span>
+        {/* Each zone carries two numbers, in this order. Named rather than
+            left to be inferred, because a bare percentage beside a count could
+            read either way round. */}
+        <span className="font-bold uppercase tracking-widest text-stone-500">Made/att · FG%</span>
       </div>
 
       <div className="mt-1.5 flex min-h-[20px] flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-stone-600">
@@ -344,11 +328,6 @@ export function ShotZoneChart({ stats, leagueFgPct, attempts, className }: ShotZ
                 {hoveredDelta.toFixed(1)} vs league
               </span>
             )}
-            <span className="text-stone-400">
-              {totalFga > 0
-                ? `${((hoveredStat.fga / totalFga) * 100).toFixed(1)}% of attempts`
-                : ''}
-            </span>
           </>
         ) : (
           <span className="text-stone-400">

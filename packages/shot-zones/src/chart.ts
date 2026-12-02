@@ -4,16 +4,21 @@ import {
   SHOT_ZONE_DEFINITIONS,
   type ShotZoneDefinition,
   type ShotZoneId,
-} from '@iknoball/shot-zones';
+} from './index.js';
 
 /**
  * The drawing half of the shot-zone taxonomy.
  *
- * What a zone *means* and which zone an attempt belongs to live in
- * `@iknoball/shot-zones`, because the worker has to classify shots with the same
- * rules the chart draws. This module only adds the geometry: the outlines the
- * fills are painted with, and where each zone's numbers sit. Nothing here
- * decides a zone's boundaries, so the picture cannot disagree with the tallies.
+ * What a zone *means* and which zone an attempt belongs to live in `index.ts`,
+ * because the worker has to classify shots with the same rules a chart draws.
+ * This module only adds the geometry: the outlines the fills are painted with,
+ * and where each zone's numbers sit. Nothing here decides a zone's boundaries,
+ * so the picture cannot disagree with the tallies.
+ *
+ * It is a separate entry rather than part of the package's main export because
+ * two callers draw the chart — the site and the Discord Activity — and a third
+ * only classifies shots. Keeping the outlines out of `index.ts` means the
+ * worker never loads them, and the two charts cannot drift apart.
  *
  * Coordinates are the shared frame — tenths of a foot, rim centre at the origin,
  * +x to the shooter's right, +y towards half court.
@@ -32,10 +37,10 @@ export {
   type ShotZoneGroup,
   type ShotZoneId,
   type ZoneTally,
-} from '@iknoball/shot-zones';
+} from './index.js';
 
 /** A tally row, named for the chart's point of view. */
-export type { ZoneTally as ZoneStat } from '@iknoball/shot-zones';
+export type { ZoneTally as ZoneStat } from './index.js';
 
 /** A point in court coordinates. */
 export type Point = readonly [number, number];
@@ -60,8 +65,6 @@ interface ZoneGeometry {
    * rotated corner strip or the restricted area.
    */
   labelLayout?: 'stacked' | 'inline';
-  /** Multiplier on the label's type size, for zones too small for the default. */
-  labelScale?: number;
 }
 
 /** A zone's definition from the shared taxonomy, plus how to draw it. */
@@ -189,10 +192,12 @@ const ZONE_GEOMETRY: Readonly<Record<ShotZoneId, ZoneGeometry>> = {
     outline: [arc(COURT.restrictedRadius, -180, 180, 6)],
     // Centred in the free space inside the circle: the rim and backboard take
     // the bottom of it, so the block sits above them and clears the arc above.
-    labelAt: [[0, 23]],
-    // Smaller than the other zones' type: the circle is only 8 ft across, and
-    // the widest line is the made/attempted, which the stack keeps off the arc.
-    labelScale: 0.56,
+    //
+    // Set at the same type size as every other zone. The circle is the tightest
+    // zone on the chart, so the block sits high enough that its widest line
+    // clears the arc — a smaller type here made the busiest zone the hardest one
+    // to read.
+    labelAt: [[0, 25]],
   },
   paint: {
     outline: PAINT_OUTLINE,
@@ -232,12 +237,10 @@ const ZONE_GEOMETRY: Readonly<Record<ShotZoneId, ZoneGeometry>> = {
     outline: [mirror(WING_THREE_RIGHT)],
     // Pushed out past the arc, which otherwise cuts through the numbers.
     labelAt: [[-184, 195]],
-    labelScale: 0.92,
   },
   wingThreeRight: {
     outline: [WING_THREE_RIGHT],
     labelAt: [[184, 195]],
-    labelScale: 0.92,
   },
   topOfKeyThree: {
     outline: [
@@ -272,6 +275,59 @@ export function zonePath(zone: ShotZone): string {
   return zone.outline
     .map((ring) => `M ${ring.map(([x, y]) => `${round(x)} ${round(-y)}`).join(' L ')} Z`)
     .join(' ');
+}
+
+/* ── Colour ────────────────────────────────────────────────────
+ * How a zone's rate becomes a fill is part of the picture, not of either
+ * renderer: the site and the Activity draw the same board, so they have to
+ * colour it from the same ramp, and a tuned stop has to reach both.
+ */
+
+/**
+ * Hot-zone fills, cold to hot: red for worse than the league, green for better.
+ *
+ * Red-to-green is the shot-chart convention and is what this chart uses. These
+ * particular stops are chosen rather than inherited, because the usual picks
+ * collapse under the most common colour deficiency: a red-to-green ramp drawn
+ * from the obvious hues measures 6.6 end-to-end in CAM02-UCS under deuteranopia,
+ * below the ~10 where two colours stop being reliably distinguishable, so "hot
+ * here" and "cold here" render as the same olive. This set measures 24.4 — the
+ * best of the red-green candidates tested — by separating the ends in lightness
+ * as well as hue, which is what survives the deficiency.
+ */
+export const EFFICIENCY_STOPS = ['#A01C33', '#D08C92', '#F5F2EC', '#9BCF94', '#4CAF50'] as const;
+
+/** Percentage points either side of the league average that span the ramp. */
+export const EFFICIENCY_SPREAD = 10;
+
+/** The ramp at `t`, clamped: 0 is the cold end, 1 the hot end. */
+export function rampColor(t: number): string {
+  const clamped = Math.min(1, Math.max(0, t));
+  const span = (EFFICIENCY_STOPS.length - 1) * clamped;
+  const low = Math.min(EFFICIENCY_STOPS.length - 2, Math.floor(span));
+  const mix = span - low;
+  const parse = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const [a, b] = [parse(EFFICIENCY_STOPS[low]!), parse(EFFICIENCY_STOPS[low + 1]!)];
+  const channel = (i: number) => Math.round(a[i]! + (b[i]! - a[i]!) * mix);
+  return `rgb(${channel(0)} ${channel(1)} ${channel(2)})`;
+}
+
+/**
+ * The fill for one zone: its rate against the league's from the same spot, over
+ * the same season and season type.
+ *
+ * Null when there is nothing to compare — the player has not shot from the zone,
+ * or the league has no attempts there — which a renderer draws as no data rather
+ * than as a mid-ramp colour. The ramp's neutral midpoint is a real value (exactly
+ * league average), and conflating the two would read an empty zone as an average
+ * one.
+ */
+export function efficiencyFill(
+  fgPct: number | null,
+  leagueFgPct: number | null | undefined,
+): string | null {
+  if (fgPct === null || leagueFgPct == null) return null;
+  return rampColor(0.5 + (fgPct - leagueFgPct) / (2 * EFFICIENCY_SPREAD));
 }
 
 /** The court's painted markings, as SVG paths in court coordinates. */

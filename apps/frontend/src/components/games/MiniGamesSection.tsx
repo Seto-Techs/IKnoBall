@@ -21,7 +21,7 @@ export function MiniGamesSection() {
           title={
             <>
               Two minutes.
-              <br className="sm:hidden" /> One chain.
+              <br className="sm:hidden" /> Two boards.
             </>
           }
           aside={
@@ -38,8 +38,8 @@ export function MiniGamesSection() {
           }
         >
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-stone-600">
-            A new puzzle lands every day, built on the same roster data as the slate. LeBronnect is
-            live today; more games are on the way, and one streak covers all of them.
+            A new puzzle lands every day, built on the same roster data as the slate. Two are live
+            now — a teammate chain and a shot chart — and one streak covers both.
           </p>
         </SectionHead>
 

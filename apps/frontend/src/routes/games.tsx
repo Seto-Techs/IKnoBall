@@ -98,8 +98,8 @@ function GamesPage() {
                 <span className="text-basketball-400">Every day.</span>
               </h1>
               <p className="mt-5 max-w-md text-sm leading-relaxed text-white/70">
-                LeBronnect is the first one: bridge two players through teammates, one name per
-                link. The next games are in the works, and one streak covers all of them.
+                Two boards, one a day each. Bridge two players through teammates in LeBronnect, or
+                name the shooter from a season of shot zones. One streak covers both.
               </p>
 
               <dl className="mt-7 grid max-w-md grid-cols-3 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
@@ -172,7 +172,7 @@ function GamesPage() {
             title="Play now, more coming"
             aside={
               <span className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-400">
-                1 to play · 1 in the works
+                2 to play · more in the works
               </span>
             }
           >

@@ -120,6 +120,13 @@
       "when": 1794452694679,
       "tag": "0016_yellow_jazinda",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795721767333,
+      "tag": "0017_serious_red_shift",
+      "breakpoints": true
     }
   ]
 }

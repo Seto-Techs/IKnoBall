@@ -13,8 +13,16 @@ export default defineConfig({
       // packages the app imports at their TypeScript source lets Vite compile
       // them like any other app file. Types still come from the package's own
       // build, which the frontend's `tsc -b` reads through node_modules.
-      '@iknoball/release': path.resolve(__dirname, '../../packages/release/src/index.ts'),
+      //
+      // The chart subpath has to come first: the alias matcher takes the first
+      // entry whose prefix fits, so the bare package would otherwise swallow it
+      // and resolve `src/index.ts/chart`.
+      '@iknoball/shot-zones/chart': path.resolve(
+        __dirname,
+        '../../packages/shot-zones/src/chart.ts',
+      ),
       '@iknoball/shot-zones': path.resolve(__dirname, '../../packages/shot-zones/src/index.ts'),
+      '@iknoball/release': path.resolve(__dirname, '../../packages/release/src/index.ts'),
     },
   },
   server: {
