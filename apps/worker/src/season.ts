@@ -19,6 +19,14 @@ export function seasonForDate(date: Date = new Date()): string {
   return `${firstYear}-${String((firstYear + 1) % 100).padStart(2, '0')}`;
 }
 
+/** The season before `season` ('2026-27' -> '2025-26'). */
+export function previousSeason(season: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(season);
+  if (!m) return season;
+  const first = parseInt(m[1], 10) - 1;
+  return `${first}-${String((first + 1) % 100).padStart(2, '0')}`;
+}
+
 /**
  * Season the worker should sync.
  *

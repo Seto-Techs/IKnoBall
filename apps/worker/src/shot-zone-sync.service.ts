@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { and, asc, eq, gte, isNull } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, sql } from 'drizzle-orm';
 import {
   playerGameShotZones,
   players,
@@ -11,7 +11,55 @@ import {
 import { zoneFor } from '@iknoball/shot-zones';
 import { DatabaseService } from './database.service';
 import { NbaCdnPlayByPlayClient } from './nba-cdn-playbyplay.client';
-import { resolveCurrentSeason } from './season';
+import { ScheduleSyncService } from './schedule-sync.service';
+import { previousSeason, resolveCurrentSeason } from './season';
+
+/**
+ * The oldest season the CDN can serve play-by-play for.
+ *
+ * 2019-20 is the floor, not a preference: 2018-19 and older answer 403 for every
+ * game. Verified against `0021900001` (200, 680 actions) and `0021800001` (403).
+ */
+const EARLIEST_SEASON = '2019-20';
+
+/**
+ * How long a season whose schedule could not be fetched waits before trying again.
+ *
+ * The league schedule feed answers in tens of seconds or not at all, so a dead
+ * feed costs a minute per attempt. Ten minutes keeps a cold database progressing
+ * without spending whole cron windows on aborted requests.
+ */
+const SCHEDULE_RETRY_MS = 10 * 60_000;
+
+/**
+ * Every season the cron keeps filled, newest first: the live one, then every
+ * finished season back to the CDN's floor.
+ *
+ * The live season is what a night's slate writes to, so it leads. The finished
+ * seasons are there because Shot Chart draws its boards from finished seasons
+ * only — a live season's pool would gain and lose boards as players crossed the
+ * attempt floor — and a database that has never synced a finished season has
+ * nothing to draw from at all.
+ *
+ * The whole range rather than the two a board needs, because the charts are a
+ * player-page feature as well: a career table that stops at 2024-25 is a hole in
+ * the product, not a tuning choice. Walking eight seasons costs one cheap
+ * `pendingGames` query each once they are caught up — the ledger means a game
+ * that is done is never read again — so the steady state is nearly free.
+ */
+export function shotZoneSeasons(now: Date = new Date()): string[] {
+  const seasons: string[] = [];
+  let season = resolveCurrentSeason(now);
+  // Bounded rather than `while (season >= EARLIEST_SEASON)`: `previousSeason`
+  // returns a malformed label unchanged, so a bad value would otherwise loop
+  // forever inside a cron. The cap is generous against the real range (eight
+  // seasons today) and makes a broken input stop instead of hanging the worker.
+  for (let step = 0; step < 30 && season >= EARLIEST_SEASON; step += 1) {
+    seasons.push(season);
+    season = previousSeason(season);
+  }
+  return seasons;
+}
 
 export interface ShotZoneSyncSummary {
   /** Games fetched and classified on this run. */
@@ -81,9 +129,40 @@ export class ShotZoneSyncService {
   /** Single-process guard; the worker runs one instance per deployment. */
   private inFlight = false;
 
+  /**
+   * Seasons whose schedule this process has already established as walkable.
+   *
+   * Separate from the feed check because the common case needs no feed at all:
+   * a season with games already on file is walkable, full stop. Only a season
+   * with an empty schedule table needs the league feed, which is the expensive
+   * call and the one that can be down.
+   */
+  private readonly scheduleChecked = new Set<string>();
+
+  /**
+   * When a season whose schedule is missing may be retried.
+   *
+   * The schedule feed is slow to fail — a timeout is over a minute — so retrying it
+   * every tick across several seasons would spend the whole five-minute window on
+   * aborted requests. A failure backs off instead; the games already on file keep
+   * syncing meanwhile.
+   */
+  private readonly scheduleRetryAt = new Map<string, number>();
+
+  /**
+   * Schedule seeds already attempted in the current tick.
+   *
+   * Reset by the cron. Seeding a season is a whole-league download that takes
+   * minutes and can time out after a minute; a cold database missing six seasons
+   * would otherwise spend six attempts back to back and overrun the tick. One per
+   * tick drains a cold install in half an hour without ever blocking the run.
+   */
+  private scheduleSeedsThisTick = 0;
+
   constructor(
     private readonly database: DatabaseService,
     private readonly playByPlay: NbaCdnPlayByPlayClient,
+    private readonly scheduleSync: ScheduleSyncService,
   ) {}
 
   @Cron(process.env.SHOT_ZONE_SYNC_CRON || '*/5 * * * *', {
@@ -97,13 +176,90 @@ export class ShotZoneSyncService {
     }
 
     this.inFlight = true;
+    // One budget for the whole tick, not one per season. `maxGames` was sized when
+    // the cron walked a single season; granting it to each of eight would let a
+    // cold start fetch 480 games of play-by-play in one run — minutes of work
+    // inside a five-minute window, and hundreds of megabytes of CDN traffic.
+    let remainingBudget = this.maxGames;
+    this.scheduleSeedsThisTick = 0;
     try {
-      await this.syncPendingGames();
-    } catch (error) {
-      this.logger.error('shot-zone sync failed', error as Error);
+      // Every season back to the CDN floor, newest first. Cheap once caught up —
+      // the ledger means a finished game is never read twice — but a cold
+      // database has years to fill, so the budget is shared across the tick.
+      for (const season of shotZoneSeasons()) {
+        if (remainingBudget <= 0) break;
+        // Per season rather than one try block: a feed that refuses one season's
+        // schedule must not stop the live night's slate from syncing.
+        try {
+          if (!(await this.ensureWalkable(season))) continue;
+          const summary = await this.syncPendingGames({ season, limit: remainingBudget });
+          // A season with nothing left costs a query, not a fetch, so it does not
+          // spend the budget — only games actually read do.
+          remainingBudget -= summary.games;
+        } catch (error) {
+          this.logger.error(`shot-zone sync failed season=${season}`, error as Error);
+        }
+      }
     } finally {
       this.inFlight = false;
     }
+  }
+
+  /**
+   * Makes sure a season's schedule is on file, because the sync walks games from
+   * it.
+   *
+   * A season with no schedule rows is not an error the sync can report: it finds
+   * no games, logs "nothing pending", and looks healthy. That is how the previous
+   * season would stay permanently empty on a database whose schedule only ever
+   * maintained the live year.
+   *
+   * Local first, because the answer is almost always already on file: a season
+   * with any games is walkable, and asking the league feed to re-confirm it costs
+   * a minute when that feed is down. Only an empty schedule table reaches out, and
+   * a failure there backs off rather than spending every tick on a timeout.
+   */
+  private async ensureWalkable(season: string): Promise<boolean> {
+    if (this.scheduleChecked.has(season)) return true;
+
+    if (await this.hasScheduleOnFile(season)) {
+      this.scheduleChecked.add(season);
+      return true;
+    }
+
+    const retryAt = this.scheduleRetryAt.get(season) ?? 0;
+    if (Date.now() < retryAt) return false;
+
+    // One seed attempt per tick: a whole-league download that may take a minute to
+    // fail must not be repeated for every missing season in the same run.
+    if (this.scheduleSeedsThisTick > 0) return false;
+    this.scheduleSeedsThisTick += 1;
+
+    try {
+      await this.scheduleSync.ensureScheduleForSeason(season);
+      this.scheduleChecked.add(season);
+      return true;
+    } catch (error) {
+      // Leave the season unwalkable for this tick and try again later; the games
+      // already on file still sync, because the schedule is only a source of work.
+      this.scheduleRetryAt.set(season, Date.now() + SCHEDULE_RETRY_MS);
+      this.logger.warn(
+        `shot-zone schedule unavailable season=${season}, retrying in ${Math.round(
+          SCHEDULE_RETRY_MS / 60_000,
+        )}m: ${(error as Error).message}`,
+      );
+      return false;
+    }
+  }
+
+  /** Whether any of a season's games are already on file. */
+  private async hasScheduleOnFile(season: string): Promise<boolean> {
+    const [row] = await this.database.db
+      .select({ games: sql<number>`count(*)::int` })
+      .from(scheduleGames)
+      .innerJoin(scheduleDays, eq(scheduleGames.scheduleDayId, scheduleDays.id))
+      .where(eq(scheduleDays.seasonYear, season));
+    return Number(row?.games ?? 0) > 0;
   }
 
   /**
