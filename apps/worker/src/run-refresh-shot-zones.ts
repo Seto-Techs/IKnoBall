@@ -8,8 +8,7 @@ import { NbaScheduleClient } from './nba-schedule.client';
 import { QueueService } from './queue.service';
 import { RedisService } from './redis.service';
 import { ScheduleSyncService } from './schedule-sync.service';
-import { ShotZoneSyncService } from './shot-zone-sync.service';
-import { resolveCurrentSeason } from './season';
+import { ShotZoneSyncService, shotZoneSeasons } from './shot-zone-sync.service';
 
 /**
  * Backfills shot zones for one or more whole seasons.
@@ -29,10 +28,14 @@ import { resolveCurrentSeason } from './season';
  * and its tallies replaced under the current rules.
  *
  * Usage (from apps/worker, after `bun run worker:build`):
- *   bun run refresh:shot-zones
+ *   bun run refresh:shot-zones                      # every season back to 2019-20
  *   SHOT_ZONE_SEASON=2025-26 bun run refresh:shot-zones
  *   SHOT_ZONE_SEASON=2019-20,2020-21,2021-22 bun run refresh:shot-zones
  *   SHOT_ZONE_FORCE=true SHOT_ZONE_CONCURRENCY=10 bun run refresh:shot-zones
+ *
+ * With no `SHOT_ZONE_SEASON` it walks the whole range the cron maintains, newest
+ * first, because a bare run is the repair for a database whose history is
+ * missing. The ledger makes that cheap on a database that is already complete.
  *
  * Runs on Node, not Bun: cdn.nba.com rejects Bun's fetch fingerprint with a 403
  * (curl and Node both get 200), which would fail every game.
@@ -51,10 +54,18 @@ import { resolveCurrentSeason } from './season';
 })
 class RefreshShotZonesModule {}
 
-/** `SHOT_ZONE_SEASON` as a list, newest first; empty means the current season. */
+/**
+ * `SHOT_ZONE_SEASON` as a list, newest first; empty means every season the cron
+ * keeps, which is the full range down to the CDN's floor.
+ *
+ * Defaulting to the whole range rather than the live season is what makes a bare
+ * `refresh:shot-zones` the repair for a database whose history is missing — the
+ * case this script exists for. It is safe to run that way because the ledger
+ * skips games already done, so on a complete database it is a few cheap queries.
+ */
 function requestedSeasons(): string[] {
   const raw = process.env.SHOT_ZONE_SEASON?.trim();
-  if (!raw) return [resolveCurrentSeason()];
+  if (!raw) return shotZoneSeasons();
   return raw
     .split(',')
     .map((season) => season.trim())
@@ -81,11 +92,24 @@ async function run() {
       // missing or half-seeded has nothing (or not enough) to walk. Checked
       // against the feed's own count rather than "any rows at all", because a
       // partially seeded season syncs quietly and covers only what it knows about.
-      const coverage = await scheduleSync.ensureScheduleForSeason(season);
-      logger.log(
-        `season=${season} schedule onFile=${coverage.onFile} expected=${coverage.expected}` +
-          `${coverage.seeded ? ' (seeded)' : ''}`,
-      );
+      //
+      // A feed that cannot be reached must not abort the run: the games already on
+      // file are still worth syncing, and on a database that has been running for
+      // a while the schedule is complete anyway. The check is a repair, not a
+      // precondition.
+      try {
+        const coverage = await scheduleSync.ensureScheduleForSeason(season);
+        logger.log(
+          `season=${season} schedule onFile=${coverage.onFile} expected=${coverage.expected}` +
+            `${coverage.seeded ? ' (seeded)' : ''}`,
+        );
+      } catch (error) {
+        logger.warn(
+          `season=${season} schedule check failed, syncing what is on file: ${
+            (error as Error).message
+          }`,
+        );
+      }
 
       // A full season is ~1,400 games; the limit is the whole thing so one run
       // drains the season rather than stopping at the cron's tick-sized cap.
