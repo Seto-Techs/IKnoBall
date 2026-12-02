@@ -21,10 +21,13 @@ const GAME = 'shot-chart';
  * Day one. The first board anyone plays is #1, not the middle of a count that
  * started before there was a game.
  *
- * It is the day the game shipped. Move it to the ship date if that lands later;
- * a future epoch would make every board number negative.
+ * It is the day the game shipped — 1 December 2026, the release that put it
+ * live. A future epoch would make every board number zero or negative, and an
+ * epoch before the ship date is what gave the launch board a number from a
+ * week that never existed. Migration 0018 renumbers any board published under
+ * the old epoch.
  */
-const EPOCH = Date.UTC(2026, 10, 26);
+const EPOCH = Date.UTC(2026, 11, 1);
 
 /**
  * How many field-goal attempts a player-season needs to be a board.
