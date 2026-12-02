@@ -18,6 +18,12 @@ COPY packages/shot-zones/package.json packages/shot-zones/package.json
 RUN bun install --frozen-lockfile --ignore-scripts
 
 COPY apps/activity apps/activity
+# The activity imports the shot-zone taxonomy from the workspace package, and
+# `tsc -b` resolves it through the package's built `dist` — which `.dockerignore`
+# keeps out of the context. So the package is built here, from source, before the
+# app is compiled. Same step the frontend image has.
+COPY packages/shot-zones packages/shot-zones
+RUN bun run --filter '@iknoball/shot-zones' build
 WORKDIR /app/apps/activity
 
 # Vite bakes these into the bundle, so they are build args, not runtime env.
