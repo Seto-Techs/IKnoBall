@@ -35,6 +35,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.6.0',
+    date: '2026-12-01',
+    headline: 'One season of shot zones, and six guesses to name the shooter.',
+    changes: [
+      {
+        kind: 'added',
+        text: 'A new daily game: Shot Chart. One player’s season is drawn as twelve shot zones — makes, attempts, and how each spot compares with the league that same year. The chart and the season are the whole clue: name the shooter in six guesses.',
+      },
+      {
+        kind: 'added',
+        text: 'A wrong guess buys the next clue — position, then points, rebounds, assists, and finally the team. The shooting line is free, because the chart already adds up to it.',
+      },
+      {
+        kind: 'added',
+        text: 'Shot Chart is in the Discord Activity too, with the same board, the same guesses and the same record as the site. It is the third card on the home screen, beside your picks and Lebronnect.',
+      },
+      {
+        kind: 'fixed',
+        text: 'On the site, a name you had already guessed stayed in the suggestion list, so the same wrong answer could be spent twice. It drops out now.',
+      },
+    ],
+  },
+  {
     version: '0.5.8',
     date: '2026-11-26',
     headline: 'The morning recap keeps its card, even on a quiet night.',
