@@ -6,35 +6,56 @@ import {
   gradeLabel,
   recapField,
   renderRecapCard,
+  shotChartField,
   type RecapCard,
   type RecapRow,
+  type ShotChartRow,
 } from './recap-card';
 
 /**
- * The recap card's numbers and its render.
+ * The recap card's numbers, its text halves, and its render.
  *
- * The blocks come straight from the stored result, so the only thing derived here is
- * the words beside them — and those are the one place the card can quietly disagree
- * with the activity, which writes "Off by N" from the same grade.
+ * The blocks come straight from the stored result, so the only thing derived here is the
+ * words beside them — and those are the one place the card can quietly disagree with the
+ * activity, which writes "Off by N" from the same grade.
  *
- * The render is pinned only as far as it can be pinned without pinning pixels: the
- * width, the height for a given row count, and the five-row cut. A layout change should
- * not have to rewrite this file; a change to how many rows are drawn should.
+ * The render is pinned only as far as it can be pinned without pinning pixels: the width,
+ * the height for a given row count, and the three-row cut. A layout change should not
+ * have to rewrite this file; a change to how many rows are drawn should.
  */
 
 function row(name: string, blocks: number): RecapRow {
   return { name, players: 6 - blocks, blocks, avatar: null };
 }
 
-function card(rows: RecapRow[], par = 2): RecapCard {
+function chartRow(name: string, guesses: number, solved = true): ShotChartRow {
+  return { name, guesses, solved, avatar: null };
+}
+
+function card(rows: RecapRow[], chartRows: ShotChartRow[] | null = []): RecapCard {
   return {
     day: 'Thu 12 Nov',
-    par,
+    par: 2,
     played: rows.length,
     rows,
     yesterday: { from: { name: 'A', headshot: null }, to: { name: 'B', headshot: null } },
     today: { from: { name: 'C', headshot: null }, to: { name: 'D', headshot: null } },
-    pitch: 'Fewest hops wins.',
+    shotChart:
+      chartRows === null
+        ? null
+        : {
+            number: 1,
+            season: '2022-23',
+            answer: {
+              name: 'Marcus Smart',
+              teamAbbr: 'BOS',
+              teamColor: '#007A33',
+              headshot: null,
+            },
+            played: chartRows.length,
+            solved: chartRows.filter((r) => r.solved).length,
+            rows: chartRows,
+          },
   };
 }
 
@@ -49,8 +70,6 @@ describe('gradeLabel', () => {
   });
 
   it('caps the wording at three, because the blocks have already said the rest', () => {
-    // One block is the floor the game can award, so "Off by 4" is the shortest grade
-    // and everything longer reads the same.
     expect(gradeLabel(1)).toBe('Off by 3+');
   });
 });
@@ -64,43 +83,72 @@ describe('recapField', () => {
   });
 
   it('lists rows as mentions, with the grade words the card draws', () => {
-    const value = recapField({ day: 'Mon 23 Nov', played: 2, rows: [entry(1), entry(2, 4)] });
+    const value = recapField([entry(1), entry(2, 4)]);
 
     expect(value).toBe('1. <@d1> · 3 players · Par\n2. <@d2> · 3 players · Off by 1');
   });
 
-  it('counts the players the cut leaves out, not everyone who played', () => {
+  it('stops at the three-row cut the card draws', () => {
     const rows = Array.from({ length: 7 }, (_, i) => entry(i + 1));
-    const lines = recapField({ day: 'Mon 23 Nov', played: 7, rows }).split('\n');
-
-    expect(lines).toHaveLength(MAX_ROWS + 1);
-    expect(lines.at(-1)).toBe('*+ 2 others played*');
-    // Numbering follows the rows drawn, so a cut board never reads "1..7".
-    expect(lines.join('\n')).not.toContain('6.');
-  });
-
-  it('drops the plural for a single player and a single other', () => {
-    const rows = [
-      { ...entry(1), players: 1 },
-      ...Array.from({ length: 4 }, (_, i) => entry(i + 2)),
-    ];
-    const lines = recapField({ day: 'Mon 23 Nov', played: 6, rows }).split('\n');
-
-    expect(lines[0]).toBe('1. <@d1> · 1 player · Par');
-    expect(lines.at(-1)).toBe('*+ 1 other played*');
-  });
-
-  it('says nothing extra when the cut showed everybody', () => {
-    const rows = Array.from({ length: MAX_ROWS }, (_, i) => entry(i + 1));
-    const lines = recapField({ day: 'Mon 23 Nov', played: MAX_ROWS, rows }).split('\n');
+    const lines = recapField(rows).split('\n');
 
     expect(lines).toHaveLength(MAX_ROWS);
+    expect(lines.join('\n')).not.toContain(`${MAX_ROWS + 1}.`);
+  });
+
+  it('drops the plural for a single player', () => {
+    expect(recapField([{ ...entry(1), players: 1 }])).toBe('1. <@d1> · 1 player · Par');
   });
 
   it('says so on a day nobody played, instead of leaving a blank field', () => {
-    expect(recapField({ day: 'Mon 23 Nov', played: 0, rows: [] })).toBe(
-      '*Nobody in this server played this one.*',
+    expect(recapField([])).toBe('*Nobody in this server played this one.*');
+  });
+});
+
+describe('shotChartField', () => {
+  const entry = (i: number, guesses: number, solved = true) => ({
+    name: `Player ${i}`,
+    guesses,
+    solved,
+    discordUserId: `d${i}`,
+  });
+  const input = (rows: ReturnType<typeof entry>[]) => ({
+    season: '2022-23',
+    answer: { name: 'Marcus Smart', teamAbbr: 'BOS' },
+    rows,
+  });
+
+  it('leads with the answer, then the rows with the card’s words', () => {
+    const value = shotChartField(input([entry(1, 1), entry(2, 3), entry(3, 6, false)]));
+
+    expect(value).toBe(
+      [
+        'The answer was **Marcus Smart** — 2022-23 · BOS.',
+        '1. <@d1> · 1 guess',
+        '2. <@d2> · 3 guesses',
+        '3. <@d3> · out of guesses',
+      ].join('\n'),
     );
+  });
+
+  it('still prints the answer when nobody in the server played', () => {
+    expect(shotChartField(input([]))).toBe(
+      'The answer was **Marcus Smart** — 2022-23 · BOS. *Nobody in this server played it.*',
+    );
+  });
+
+  it('drops the club when the season has no team row', () => {
+    const value = shotChartField({ ...input([]), answer: { name: 'X', teamAbbr: null } });
+
+    expect(value).toContain('**X** — 2022-23.');
+  });
+
+  it('stops at the three-row cut the card draws', () => {
+    const rows = Array.from({ length: 7 }, (_, i) => entry(i + 1, 2));
+    const lines = shotChartField(input(rows)).split('\n');
+
+    expect(lines).toHaveLength(MAX_ROWS + 1); // the answer, then three rows
+    expect(lines.join('\n')).not.toContain(`${MAX_ROWS + 1}.`);
   });
 });
 
@@ -109,23 +157,30 @@ describe('cardHeight', () => {
     expect(cardHeight(3) - cardHeight(2)).toBe(cardHeight(2) - cardHeight(1));
   });
 
-  it('stops growing at the five-row cut', () => {
-    expect(cardHeight(MAX_ROWS)).toBe(cardHeight(MAX_ROWS + 3));
-  });
-
-  it('reserves a line for the players the cut left out', () => {
-    expect(cardHeight(MAX_ROWS, true) - cardHeight(MAX_ROWS, false)).toBeGreaterThan(0);
+  it('stops growing at the three-row cut', () => {
+    expect(cardHeight(MAX_ROWS)).toBe(cardHeight(MAX_ROWS + 4));
   });
 
   it('keeps a body on a day nobody played, so the footer is not on top of the text', () => {
-    // Zero rows still gets one row's worth: the "nobody played" line lives there.
     expect(cardHeight(0)).toBe(cardHeight(1));
+  });
+
+  it('is shorter without the footer, which is absent before the next puzzle exists', () => {
+    expect(cardHeight(MAX_ROWS, false)).toBeLessThan(cardHeight(MAX_ROWS, true));
+  });
+
+  it('stays on the 8px scale for every row count and both footer states', () => {
+    for (let rows = 0; rows <= MAX_ROWS + 2; rows += 1) {
+      expect(cardHeight(rows) % 8).toBe(0);
+      expect(cardHeight(rows, false) % 8).toBe(0);
+    }
+    expect(CARD_WIDTH % 8).toBe(0);
   });
 });
 
 describe('renderRecapCard', () => {
   it('renders a PNG at the phone-first width', async () => {
-    const png = await renderRecapCard(card([row('QA Five', 4)]));
+    const png = await renderRecapCard(card([row('QA Five', 4)], [chartRow('QA Five', 2)]));
     const meta = await pngMetadata(png);
 
     expect(meta.format).toBe('png');
@@ -133,22 +188,36 @@ describe('renderRecapCard', () => {
     expect(meta.height).toBe(cardHeight(1));
   }, 30_000);
 
-  it('draws five rows of five, not the whole server', async () => {
-    const five = await renderRecapCard(card([1, 2, 3, 4, 5].map((n) => row(`P${n}`, 4))));
-    const seven = await renderRecapCard(card([1, 2, 3, 4, 5, 6, 7].map((n) => row(`P${n}`, 4))));
+  it('draws three rows of each game, not the whole server', async () => {
+    const full = card(
+      [1, 2, 3].map((n) => row(`P${n}`, 4)),
+      [1, 2, 3].map((n) => chartRow(`P${n}`, n)),
+    );
+    const crowded = card(
+      [1, 2, 3, 4, 5, 6, 7].map((n) => row(`P${n}`, 4)),
+      [1, 2, 3, 4, 5, 6, 7].map((n) => chartRow(`P${n}`, n)),
+    );
 
-    expect((await pngMetadata(five)).height).toBe(cardHeight(MAX_ROWS));
-    // Seven played, five drawn: same five rows, plus the line naming the other two.
-    expect((await pngMetadata(seven)).height).toBe(cardHeight(MAX_ROWS, true));
+    expect((await pngMetadata(await renderRecapCard(full))).height).toBe(cardHeight(MAX_ROWS));
+    // Seven played, three drawn: the cut hides the difference, so the card is the same.
+    expect((await pngMetadata(await renderRecapCard(crowded))).height).toBe(cardHeight(MAX_ROWS));
+  }, 60_000);
+
+  it('draws a chart column on a day the chain went unplayed', async () => {
+    const png = await renderRecapCard(card([], [chartRow('QA Seven', 1)]));
+    const meta = await pngMetadata(png);
+
+    // One row's worth of body, whichever column needs it.
+    expect(meta.height).toBe(cardHeight(1));
   }, 30_000);
 
-  it('makes room for the cut line when more players played than are drawn', async () => {
-    const rows = [1, 2, 3, 4, 5].map((n) => row(`P${n}`, 4));
-    const exact = await renderRecapCard(card(rows));
-    const cut = await renderRecapCard({ ...card(rows), played: 9 });
+  it('still draws when no Shot Chart board was published', async () => {
+    const png = await renderRecapCard(card([row('QA Five', 4)], null));
+    const meta = await pngMetadata(png);
 
-    expect((await pngMetadata(exact)).height).toBe(cardHeight(MAX_ROWS, false));
-    expect((await pngMetadata(cut)).height).toBe(cardHeight(MAX_ROWS, true));
+    expect(meta.format).toBe('png');
+    expect(meta.width).toBe(CARD_WIDTH);
+    expect(meta.height).toBe(cardHeight(1));
   }, 30_000);
 
   it('still draws a card on a day nobody played, with no par to print', async () => {
@@ -163,16 +232,12 @@ describe('renderRecapCard', () => {
   }, 30_000);
 
   it('draws the day without a footer when the next puzzle is not published yet', async () => {
-    // The midnight case: results are in, but today's puzzle row is written on the first
-    // request for it, so at 00:43 ET there is no footer to draw. This used to drop the
-    // whole card — on exactly the night the board was scheduled for.
     const rows = [1, 2, 3].map((n) => row(`P${n}`, 4));
     const png = await renderRecapCard({ ...card(rows), played: 3, today: null });
     const meta = await pngMetadata(png);
 
     expect(meta.format).toBe('png');
-    expect(meta.height).toBe(cardHeight(rows.length, false, false));
-    // The footer is what is missing, not the body.
+    expect(meta.height).toBe(cardHeight(rows.length, false));
     expect(meta.height).toBeLessThan(cardHeight(rows.length));
   }, 30_000);
 });
