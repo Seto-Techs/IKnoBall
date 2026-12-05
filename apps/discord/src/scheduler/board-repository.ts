@@ -21,17 +21,21 @@
  * life of the feature. `scheduler.module.spec.ts` guards the whole module against it.
  */
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import {
   account,
   discordLinks,
   discordMembers,
   miniGamePuzzles,
   miniGameResults,
+  playerTeamSeasons,
   players,
   predictionPicks,
   scheduleBoxscoreSummaries,
   scheduleGames,
+  shotChartGuesses,
+  shotChartPuzzles,
+  teams,
   user,
   type Database,
 } from '@iknoball/database';
@@ -98,6 +102,53 @@ export interface LebronnectRecapDay {
    */
   today: { from: RecapPlayerRef; to: RecapPlayerRef } | null;
 }
+
+/** One guild member's result on one Shot Chart board. */
+export interface ShotChartRecapEntry {
+  userId: string;
+  name: string;
+  /** The Discord id to mention the row by, matching the board above it. */
+  discordUserId: string;
+  /** The Better Auth avatar, which for a Discord sign-in is the Discord CDN URL. */
+  avatarUrl: string | null;
+  /** Guesses spent. At most six, and six without a hit is a miss. */
+  guesses: number;
+  solved: boolean;
+  /** The guess that was right, 1-based, or null when none was. */
+  solvedIn: number | null;
+}
+
+/** Everything the Shot Chart half of the card needs for one guild and one board. */
+export interface ShotChartRecapDay {
+  /** The board's number, printed as `#12`. */
+  puzzleNumber: number;
+  season: string;
+  /**
+   * The answer: who the board was.
+   *
+   * Safe to draw only because the card posts at or after midnight ET, when the board
+   * has already rolled — see `RecapCard.shotChart`.
+   */
+  answer: {
+    externalId: string;
+    name: string;
+    /** The club he shot that season for, or null when the season has no row. */
+    teamAbbr: string | null;
+    teamColor: string | null;
+  };
+  /** How many guild members opened the board, which may exceed the rows returned. */
+  played: number;
+  /** How many of them solved it, which may exceed the rows returned. */
+  solved: number;
+  /** Already ordered: solved first, fewest guesses first. Capped by `limit`. */
+  rows: ShotChartRecapEntry[];
+}
+
+/** The regular season is the only timeframe a board is drawn from; see the backend. */
+const REGULAR_SEASON = 'ByYear-regular';
+
+/** The board itself, before the guild's results are folded in. */
+type ShotChartBoardRef = Pick<ShotChartRecapDay, 'puzzleNumber' | 'season' | 'answer'>;
 
 @Injectable()
 export class BoardRepository {
@@ -360,6 +411,142 @@ export class BoardRepository {
       rows: [],
       chain: { from: chain.from, to: chain.to },
       today: nextPair,
+    };
+  }
+
+  /**
+   * One guild's Shot Chart day, or null when no board was ever published for it.
+   *
+   * Two reads. The first is the board itself — one row, because a date has one board —
+   * which is what makes the answer drawable at all: `shot_chart_puzzles` is written on
+   * the first request for a date, so a date nobody anywhere opened has no row and no
+   * answer to print. Null says so, and the card draws its right column head with a line
+   * rather than an empty half.
+   *
+   * The second is the guild's results, aggregated per member: how many guesses they
+   * spent, whether one landed, and which. Ordered solved-first then fewest-guesses,
+   * which is the order the card claims — a first-guess hit is the win, and a wipeout is
+   * last. `played` and `solved` are window counts over the *whole* guild, not the cut, so
+   * "2 of 7 solved" stays true when only three rows are drawn.
+   *
+   * Scoped to the guild's members through `guildMembers`, the same cut the board's own
+   * ranking uses: a top three drawn from everyone who played would name strangers.
+   */
+  async shotChartRecap(
+    guildId: string,
+    puzzleDate: string,
+    limit: number,
+  ): Promise<ShotChartRecapDay | null> {
+    const board = await this.shotChartBoard(puzzleDate);
+    if (!board) return null;
+
+    const members = this.guildMembers(guildId);
+
+    // One row per member who guessed, with the three facts the card draws. Grouped in a
+    // subquery rather than the outer select because the outer query also needs the total
+    // over the group — a window function cannot see its own `group by`.
+    const perUser = this.db
+      .select({
+        userId: shotChartGuesses.userId,
+        guesses: count().as('guesses'),
+        solved: sql<boolean>`bool_or(${shotChartGuesses.correct})`.as('solved'),
+        solvedIn: sql<
+          number | null
+        >`min(${shotChartGuesses.guessOrder}) filter (where ${shotChartGuesses.correct})`.as(
+          'solved_in',
+        ),
+        firstAt: sql<string>`min(${shotChartGuesses.createdAt})`.as('first_at'),
+      })
+      .from(shotChartGuesses)
+      .innerJoin(shotChartPuzzles, eq(shotChartPuzzles.id, shotChartGuesses.puzzleId))
+      .where(eq(shotChartPuzzles.puzzleDate, puzzleDate))
+      .groupBy(shotChartGuesses.userId)
+      .as('chart_players');
+
+    const rows = await this.db
+      .select({
+        userId: perUser.userId,
+        name: sql<string>`coalesce(nullif(btrim(${user.name}), ''), ${members.displayName}, 'Unknown player')`,
+        discordUserId: members.discordUserId,
+        avatarUrl: user.image,
+        guesses: perUser.guesses,
+        solved: perUser.solved,
+        solvedIn: perUser.solvedIn,
+        played: sql<number>`count(*) over ()`,
+        solvedTotal: sql<number>`sum(case when ${perUser.solved} then 1 else 0 end) over ()`,
+      })
+      .from(perUser)
+      .innerJoin(members, eq(members.userId, perUser.userId))
+      .leftJoin(user, eq(user.id, perUser.userId))
+      .orderBy(
+        desc(perUser.solved),
+        sql`${perUser.solvedIn} asc nulls last`,
+        asc(perUser.guesses),
+        asc(perUser.firstAt),
+      )
+      .limit(limit);
+
+    return {
+      ...board,
+      // Zero on a day nobody in this server opened the board, which is a normal state
+      // and not a failure: the answer still prints.
+      played: Number(rows[0]?.played ?? 0),
+      solved: Number(rows[0]?.solvedTotal ?? 0),
+      rows: rows.map((row) => ({
+        userId: row.userId,
+        name: row.name,
+        discordUserId: row.discordUserId,
+        avatarUrl: row.avatarUrl,
+        guesses: row.guesses,
+        solved: row.solved,
+        solvedIn: row.solvedIn === null ? null : Number(row.solvedIn),
+      })),
+    };
+  }
+
+  /** The published board for one date — its number, season and answer. */
+  private async shotChartBoard(puzzleDate: string): Promise<ShotChartBoardRef | null> {
+    const [board] = await this.db
+      .select({
+        puzzleNumber: shotChartPuzzles.puzzleNumber,
+        season: shotChartPuzzles.season,
+        playerId: shotChartPuzzles.playerId,
+        externalId: players.externalId,
+        displayName: players.displayName,
+        firstName: players.firstName,
+        lastName: players.lastName,
+      })
+      .from(shotChartPuzzles)
+      .innerJoin(players, eq(players.id, shotChartPuzzles.playerId))
+      .where(eq(shotChartPuzzles.puzzleDate, puzzleDate));
+
+    if (!board) return null;
+
+    // The club is a fact about the season, not the player: the same man in two years is
+    // two different answers in two different jerseys.
+    const [club] = await this.db
+      .select({ abbr: playerTeamSeasons.teamAbbr, color: teams.primaryColor })
+      .from(playerTeamSeasons)
+      .leftJoin(teams, eq(teams.abbreviation, playerTeamSeasons.teamAbbr))
+      .where(
+        and(
+          eq(playerTeamSeasons.playerId, board.playerId),
+          eq(playerTeamSeasons.season, board.season),
+          eq(playerTeamSeasons.seasonType, REGULAR_SEASON),
+        ),
+      );
+
+    return {
+      puzzleNumber: board.puzzleNumber,
+      season: board.season,
+      answer: {
+        externalId: board.externalId,
+        // `displayName` is what the graph and the site use, and it is nullable because
+        // the feed does not always carry one.
+        name: board.displayName?.trim() || `${board.firstName} ${board.lastName}`,
+        teamAbbr: club?.abbr ?? null,
+        teamColor: club?.color ?? null,
+      },
     };
   }
 

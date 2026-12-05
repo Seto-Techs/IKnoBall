@@ -35,6 +35,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.6.1',
+    date: '2026-12-05',
+    headline: 'The morning recap now covers both games.',
+    changes: [
+      {
+        kind: 'added',
+        text: 'The daily recap card shows both of the day’s games side by side: the chain on the left, the chart on the right. The chart half leads with the answer, then who solved it and in how many guesses, so a server can compare without opening the app.',
+      },
+      {
+        kind: 'improved',
+        text: 'Both halves of the card stop at the top three. The two columns read as one list, so they agree on how many rows to show — and the card still fits a phone-sized chat.',
+      },
+      {
+        kind: 'fixed',
+        text: 'The first Shot Chart board anyone could open was numbered #6, counting five days the game did not exist. It is #1 now, and every board after it moves down to match.',
+      },
+      {
+        kind: 'fixed',
+        text: 'Opening Shot Chart could land on an error instead of a board. It now draws from every finished season back to 2019-20, which also fills in the older seasons on player pages.',
+      },
+    ],
+  },
+  {
     version: '0.6.0',
     date: '2026-12-01',
     headline: 'One season of shot zones, and six guesses to name the shooter.',
