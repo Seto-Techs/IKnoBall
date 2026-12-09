@@ -23,7 +23,7 @@ export class ScheduleSyncProcessor implements OnModuleInit {
           await this.scheduleSyncService.syncScheduleAll();
           return;
         }
-        await this.scheduleSyncService.syncScheduleForToday();
+        await this.scheduleSyncService.syncUpcomingSchedule();
       },
       { connection },
     ).on('failed', (job, error) => {

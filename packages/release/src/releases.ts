@@ -35,6 +35,25 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.6.2',
+    date: '2026-12-09',
+    headline: 'The NBA Cup final now reads like the NBA Cup final.',
+    changes: [
+      {
+        kind: 'fixed',
+        text: 'NBA Cup games carry an NBA Cup badge with the round, such as Championship or East Group A, instead of being labelled as playoffs.',
+      },
+      {
+        kind: 'fixed',
+        text: 'A future game whose teams were still to be decided now shows the matchup and tip-off before game day, instead of staying TBD until the day it is played.',
+      },
+      {
+        kind: 'fixed',
+        text: 'A game page now uses the same Eastern date as the slate, so a late tip-off no longer jumps to the next day.',
+      },
+    ],
+  },
+  {
     version: '0.6.1',
     date: '2026-12-05',
     headline: 'The morning recap now covers both games.',

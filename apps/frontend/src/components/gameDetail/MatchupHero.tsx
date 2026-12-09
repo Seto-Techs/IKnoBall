@@ -1,7 +1,12 @@
 import { useMemo, type CSSProperties } from 'react';
 import { ArrowLeft, Clock, MapPin } from 'lucide-react';
 import type { Game, TeamWithLeaders } from '../../lib/api';
-import { formatGameDate, formatTimeET, getGameStatus, getSeasonBadge } from '../../lib/game-utils';
+import {
+  formatGameDateET,
+  formatTimeET,
+  getGameStatus,
+  getSeasonBadge,
+} from '../../lib/game-utils';
 import { TeamMark } from '../TeamMark';
 
 function statusPill(g: Game): { text: string; cls: string } {
@@ -46,7 +51,7 @@ export function MatchupHero({
     ? [game.arenaName, game.arenaCity].filter(Boolean).join(' • ')
     : `${awayName} @ ${homeName}`;
 
-  const dateLabel = formatGameDate(game.gameDateTime, 'EEEE, MMMM d, yyyy');
+  const dateLabel = formatGameDateET(game.gameDateTime);
   const pill = useMemo(() => statusPill(game), [game]);
   const badge = getSeasonBadge(game);
   // The score only means something once the game is under way.

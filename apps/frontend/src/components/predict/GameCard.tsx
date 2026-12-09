@@ -49,6 +49,7 @@ const SEASON_PILL: Record<string, string> = {
   preseason: 'bg-amber-400 text-stone-900 ring-amber-300',
   playoffs: 'bg-brand-red text-white ring-white/20',
   allstar: 'bg-brand-gold text-brand-navy ring-white/20',
+  cup: 'bg-brand-navy text-brand-gold ring-brand-gold/40',
   regular: 'bg-white/20 text-white ring-white/30 backdrop-blur',
 };
 

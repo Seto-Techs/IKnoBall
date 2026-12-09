@@ -12,6 +12,30 @@ import { resolveCurrentSeason } from './season';
 type ScheduleGameInput =
   NbaScheduleResponse['leagueSchedule']['gameDates'][number]['games'][number];
 
+/**
+ * The daily sync refreshes today plus the next six days.
+ *
+ * A game seeded while its participants were still undecided — the NBA Cup final,
+ * a playoff game waiting on a series — keeps that placeholder row until the day
+ * it is played if only today is refreshed. The feed fills the matchup in days
+ * earlier, so a forward window picks it up (and keeps the tip-off time honest)
+ * before the game reaches the slate.
+ */
+export const SCHEDULE_SYNC_DAYS = 7;
+
+/** Inclusive `YYYY-MM-DD` dates from `today` through the rest of the window. */
+export function syncWindowDates(today: string, span = SCHEDULE_SYNC_DAYS): string[] {
+  const anchor = new Date(`${today}T12:00:00.000Z`);
+  if (Number.isNaN(anchor.getTime())) return [today];
+  const dates: string[] = [];
+  for (let offset = 0; offset < Math.max(span, 1); offset += 1) {
+    const date = new Date(anchor);
+    date.setUTCDate(anchor.getUTCDate() + offset);
+    dates.push(date.toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
 @Injectable()
 export class ScheduleSyncService {
   private readonly logger = new Logger(ScheduleSyncService.name);
@@ -31,64 +55,77 @@ export class ScheduleSyncService {
     await this.queueService.enqueueSyncSchedule(`syncSchedule-${Date.now()}`);
   }
 
-  async syncScheduleForToday() {
+  async syncUpcomingSchedule() {
     const season = resolveCurrentSeason();
     const leagueId = process.env.NBA_LEAGUE_ID || '00';
 
     const today = this.getTodayDateString();
+    const windowDates = syncWindowDates(today);
+    const through = windowDates[windowDates.length - 1];
     const startedAt = Date.now();
-    this.logger.log(`syncSchedule start date=${today} season=${season} league=${leagueId}`);
+    this.logger.log(
+      `syncSchedule start window=${today}..${through} season=${season} league=${leagueId}`,
+    );
 
     const response = await this.nbaScheduleClient.fetchLeagueSchedule(season, leagueId);
-    const daySchedule = response.leagueSchedule.gameDates.find(
-      (entry) => this.normalizeGameDate(entry.gameDate) === today,
-    );
-
     await this.syncLiveGamesToRedis(response);
 
-    if (!daySchedule) {
-      this.logger.log(`syncSchedule skip date=${today} no games`);
+    const inWindow = new Set(windowDates);
+    const windowDays = response.leagueSchedule.gameDates.filter((entry) => {
+      const date = this.normalizeGameDate(entry.gameDate);
+      return date !== null && inWindow.has(date);
+    });
+    if (windowDays.length === 0) {
+      this.logger.log(`syncSchedule skip window=${today}..${through} no games`);
       return;
     }
 
-    const dayPayload = {
-      meta: response.meta,
-      leagueSchedule: {
-        seasonYear: response.leagueSchedule.seasonYear,
-        leagueId: response.leagueSchedule.leagueId,
-        gameDates: [daySchedule],
-      },
-    };
+    const totalGames = windowDays.reduce((total, day) => total + day.games.length, 0);
+    let processed = 0;
 
-    const hash = this.hashPayload(dayPayload);
-    const scheduleDay = await this.upsertScheduleDay(today, response, hash);
-    if (!scheduleDay.changed) {
-      this.logger.log(`syncSchedule unchanged date=${today}`);
-      await this.cleanupRedisIfFinal(today);
-      return;
+    for (const daySchedule of windowDays) {
+      const date = this.normalizeGameDate(daySchedule.gameDate);
+      if (!date) continue;
+
+      const dayPayload = {
+        meta: response.meta,
+        leagueSchedule: {
+          seasonYear: response.leagueSchedule.seasonYear,
+          leagueId: response.leagueSchedule.leagueId,
+          gameDates: [daySchedule],
+        },
+      };
+
+      const hash = this.hashPayload(dayPayload);
+      const scheduleDay = await this.upsertScheduleDay(date, response, hash);
+      if (!scheduleDay.changed) {
+        this.logger.log(`syncSchedule unchanged date=${date}`);
+        await this.cleanupRedisIfFinal(date);
+        continue;
+      }
+
+      await this.upsertScheduleGames(
+        scheduleDay.id,
+        date,
+        daySchedule.games,
+        processed,
+        totalGames,
+      );
+      processed += daySchedule.games.length;
+      await this.cleanupStaleGames(
+        scheduleDay.id,
+        daySchedule.games.map((g) => g.gameId),
+      );
+      await this.saveRedisGameIds(
+        date,
+        daySchedule.games.map((game) => game.gameId),
+      );
+      await this.cleanupRedisIfFinal(date);
     }
-
-    await this.upsertScheduleGames(
-      scheduleDay.id,
-      today,
-      daySchedule.games,
-      0,
-      daySchedule.games.length,
-    );
-    await this.cleanupStaleGames(
-      scheduleDay.id,
-      daySchedule.games.map((g) => g.gameId),
-    );
-    await this.saveRedisGameIds(
-      today,
-      daySchedule.games.map((game) => game.gameId),
-    );
-
-    await this.cleanupRedisIfFinal(today);
 
     const spanSeconds = ((Date.now() - startedAt) / 1000).toFixed(2);
     this.logger.log(
-      `syncSchedule done date=${today} games=${daySchedule.games.length} span=${spanSeconds}s`,
+      `syncSchedule done window=${today}..${through} games=${totalGames} span=${spanSeconds}s`,
     );
   }
 

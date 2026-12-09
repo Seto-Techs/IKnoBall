@@ -106,19 +106,34 @@ export function scheduleTeamIdentity(g: Game, side: 'home' | 'away'): TeamIdenti
 export interface SeasonBadge {
   label: string;
   detail?: string;
-  variant: 'preseason' | 'playoffs' | 'allstar' | 'regular';
+  variant: 'preseason' | 'playoffs' | 'allstar' | 'cup' | 'regular';
+}
+
+/**
+ * The series text is not only for playoff series. The schedule also uses it for
+ * tournament and neutral-site context — "Neutral Site" on an NBA Cup final or a
+ * Mexico City game, "Paris" on the Paris game — so anything non-empty cannot be
+ * read as "Playoffs". A real series says who leads, is tied, won, was eliminated
+ * or clinched.
+ */
+function isSeriesText(series: string): boolean {
+  return /\b(leads|tied|wins|won|eliminated|clinch(?:ed|es)?)\b/i.test(series);
 }
 
 export function getSeasonBadge(g: Game): SeasonBadge {
   const label = (g.gameLabel ?? '').trim();
   const series = (g.seriesText ?? '').trim();
   const sub = (g.gameSubLabel ?? '').trim();
+  const lower = label.toLowerCase();
+  // The feed's label carries the sponsor ("Emirates NBA Cup"); the badge just
+  // names the competition, and the sublabel says which round it is.
+  if (lower.includes('nba cup'))
+    return { label: 'NBA Cup', detail: sub || undefined, variant: 'cup' };
   if (label === 'Preseason') return { label: 'Preseason', variant: 'preseason' };
   if (label === 'All-Star' || label === 'All-Star Championship')
     return { label: 'All-Star', variant: 'allstar' };
-  if (series) return { label: 'Playoffs', detail: series || sub, variant: 'playoffs' };
-  if (label.toLowerCase().includes('playoff'))
-    return { label, detail: series || sub, variant: 'playoffs' };
+  if (isSeriesText(series) || lower.includes('playoff'))
+    return { label: 'Playoffs', detail: series || sub, variant: 'playoffs' };
   if (label) return { label, variant: 'regular' };
   return { label: 'Regular Season', variant: 'regular' };
 }
@@ -151,6 +166,24 @@ export function formatGameDate(value: string, pattern: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return format(date, pattern);
+}
+
+/**
+ * A game's calendar date in US/Eastern, matching the schedule day it is filed
+ * under and the ET tip-off shown next to it. Formatting in the viewer's zone
+ * moves a 10pm ET tip to the next day for anyone east of the Atlantic, so the
+ * detail page would name a different day than the slate that opened it.
+ */
+export function formatGameDateET(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: ET_TIME_ZONE,
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(date);
 }
 
 /**
