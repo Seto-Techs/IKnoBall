@@ -144,7 +144,7 @@ export function PredictionPanel({
             <Lock className="h-3 w-3" aria-hidden="true" /> Locked
           </span>
         ) : (
-          <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-widest text-white">
+          <span className="whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-widest text-white">
             {badge.label}
           </span>
         )}

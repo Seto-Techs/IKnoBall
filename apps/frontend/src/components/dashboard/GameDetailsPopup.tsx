@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from '@tanstack/react-router';
 import { Clock, MapPin, X } from 'lucide-react';
 import type { Game, TeamWithLeaders } from '../../lib/api';
+import { getSeasonBadge } from '../../lib/game-utils';
 import { TeamMark } from '../TeamMark';
 import { formatGameDate } from './shared';
 function opponentOf(game: Game, team: TeamWithLeaders, teams?: TeamWithLeaders[] | null) {
@@ -120,10 +121,7 @@ export function GameDetailsPopup({
       ? 'bg-brand-red text-white animate-pulse'
       : 'bg-brand-navyDark text-white';
 
-  const isPreseason = (game.gameLabel ?? '') === 'Preseason';
-  const isAllStar =
-    (game.gameLabel ?? '') === 'All-Star' || (game.gameLabel ?? '') === 'All-Star Championship';
-  const isPlayoffsPopup = !!(game.seriesText ?? '').trim();
+  const seasonBadge = getSeasonBadge(game);
 
   // time formatting - local time
   let timeLabel = '';
@@ -383,20 +381,21 @@ export function GameDetailsPopup({
               <div className="text-sm text-stone-600">{timeLabel}</div>
               {/* season pill — below date and time, mirrors hero/calendar differentiation */}
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {isPreseason ? (
-                  <span className="inline-flex rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] text-stone-900 ring-1 ring-amber-300">
-                    Preseason
-                  </span>
-                ) : isAllStar ? (
-                  <span className="inline-flex rounded-full bg-brand-gold px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] text-brand-navy ring-1 ring-white/20">
-                    All-Star
-                  </span>
-                ) : isPlayoffsPopup ? (
+                {seasonBadge.variant !== 'regular' ? (
                   <span
-                    className="inline-flex rounded-full bg-brand-red px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] text-white ring-1 ring-white/20"
-                    title={game.seriesText ?? undefined}
+                    className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] ring-1 ${
+                      seasonBadge.variant === 'preseason'
+                        ? 'bg-amber-400 text-stone-900 ring-amber-300'
+                        : seasonBadge.variant === 'allstar'
+                          ? 'bg-brand-gold text-brand-navy ring-white/20'
+                          : seasonBadge.variant === 'cup'
+                            ? 'bg-brand-navy text-brand-gold ring-brand-gold/40'
+                            : 'bg-brand-red text-white ring-white/20'
+                    }`}
+                    title={seasonBadge.detail}
                   >
-                    Playoffs{game.seriesText ? ` • ${game.seriesText}` : ''}
+                    {seasonBadge.label}
+                    {seasonBadge.detail ? ` • ${seasonBadge.detail}` : ''}
                   </span>
                 ) : (
                   <span className="inline-flex rounded-full bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] text-stone-600 ring-1 ring-black/10">

@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import type { Game, TeamWithLeaders } from '../../lib/api';
 import { useTeamSchedule } from '../../lib/api';
+import { getSeasonBadge, type SeasonBadge } from '../../lib/game-utils';
 import { TeamMark } from '../TeamMark';
 import { hexLuminance, LoadingSpinner, Panel } from './shared';
 import { GameDetailsPopup } from './GameDetailsPopup';
 // Current season only: 2026-27 runs October 2026 – April 2027.
 const SEASON_FIRST = { year: 2026, month: 9 };
 const SEASON_LAST = { year: 2027, month: 3 };
+
+const SEASON_PILL: Record<SeasonBadge['variant'], string> = {
+  preseason: 'bg-amber-400 text-stone-900 ring-amber-300',
+  playoffs: 'bg-brand-red text-white ring-white/20',
+  allstar: 'bg-brand-gold text-brand-navy ring-white/20',
+  cup: 'bg-brand-navy text-brand-gold ring-brand-gold/40',
+  regular: 'bg-white/20 text-white ring-white/30',
+};
 
 const WEEKDAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -43,8 +52,7 @@ function opponentOf(game: Game, team: TeamWithLeaders, teams?: TeamWithLeaders[]
 /** Everything both the calendar cell and the mobile agenda row need about a game. */
 function describeGame(game: Game, team: TeamWithLeaders, teams?: TeamWithLeaders[] | null) {
   const { isHome, oppName, opp } = opponentOf(game, team, teams);
-  const isPreseason = (game.gameLabel ?? '') === 'Preseason';
-  const isPlayoffs = !!(game.seriesText ?? '').trim();
+  const seasonBadge = getSeasonBadge(game);
   const isFinal = (game.status ?? '').toLowerCase().includes('final');
   const hasScore = game.homeScore != null && game.awayScore != null;
   const favScore = isHome ? game.homeScore : game.awayScore;
@@ -54,8 +62,7 @@ function describeGame(game: Game, team: TeamWithLeaders, teams?: TeamWithLeaders
     isHome,
     oppName,
     opp,
-    isPreseason,
-    isPlayoffs,
+    seasonBadge,
     isFinal,
     hasScore,
     favScore,
@@ -82,8 +89,11 @@ function GameBlock({
   team: TeamWithLeaders;
   teams?: TeamWithLeaders[] | null;
 }) {
-  const { isHome, opp, isPreseason, isPlayoffs, isFinal, hasScore, favScore, oppScore, isWin } =
-    describeGame(game, team, teams);
+  const { isHome, opp, seasonBadge, isFinal, hasScore, favScore, oppScore, isWin } = describeGame(
+    game,
+    team,
+    teams,
+  );
   const bg = opp?.primaryColor;
   const isBright = bg ? hexLuminance(bg) > 0.45 : false;
   const pillTx = isBright ? 'text-brand-ink' : 'text-white';
@@ -97,14 +107,11 @@ function GameBlock({
       } ${bg ? `ring-1 ring-inset ${ring}` : ''}`}
       style={bg ? { backgroundColor: bg } : undefined}
     >
-      {isPreseason && (
-        <span className="absolute right-1 top-1 z-20 hidden rounded-full bg-amber-400 px-1.5 py-[1px] text-[7px] font-black uppercase tracking-[0.12em] text-stone-900 shadow ring-1 ring-amber-300 md:block">
-          Preseason
-        </span>
-      )}
-      {isPlayoffs && !isPreseason && (
-        <span className="absolute right-1 top-1 z-20 hidden rounded-full bg-brand-red px-1.5 py-[1px] text-[7px] font-black uppercase tracking-[0.12em] text-white shadow ring-1 ring-white/20 md:block">
-          Playoffs
+      {seasonBadge.variant !== 'regular' && (
+        <span
+          className={`absolute right-1 top-1 z-20 hidden rounded-full px-1.5 py-[1px] text-[7px] font-black uppercase tracking-[0.12em] shadow ring-1 md:block ${SEASON_PILL[seasonBadge.variant]}`}
+        >
+          {seasonBadge.label}
         </span>
       )}
       <TeamMark
@@ -142,18 +149,8 @@ function AgendaRow({
   teams?: TeamWithLeaders[] | null;
   onSelect: (game: Game) => void;
 }) {
-  const {
-    isHome,
-    oppName,
-    opp,
-    isPreseason,
-    isPlayoffs,
-    isFinal,
-    hasScore,
-    favScore,
-    oppScore,
-    isWin,
-  } = describeGame(game, team, teams);
+  const { isHome, oppName, opp, seasonBadge, isFinal, hasScore, favScore, oppScore, isWin } =
+    describeGame(game, team, teams);
   const d = new Date(game.gameDateTime);
   const dateLabel = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 
@@ -179,13 +176,11 @@ function AgendaRow({
             <span className="mr-1 text-stone-400">{isHome ? 'vs' : '@'}</span>
             {opp?.teamName ?? oppName}
           </span>
-          {(isPreseason || isPlayoffs) && (
+          {seasonBadge.variant !== 'regular' && (
             <span
-              className={`rounded-full px-1.5 py-[1px] text-[9px] font-black uppercase tracking-[0.12em] ${
-                isPreseason ? 'bg-amber-400 text-stone-900' : 'bg-brand-red text-white'
-              }`}
+              className={`rounded-full px-1.5 py-[1px] text-[9px] font-black uppercase tracking-[0.12em] ${SEASON_PILL[seasonBadge.variant]}`}
             >
-              {isPreseason ? 'Preseason' : 'Playoffs'}
+              {seasonBadge.label}
             </span>
           )}
         </span>
