@@ -29,9 +29,10 @@ function formatHeroDateLabel(date: Date): string {
   return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
-function getHeroSeasonSummary(
-  games: Game[],
-): { label: string; variant: 'preseason' | 'playoffs' | 'allstar' | 'regular' | 'mixed' } | null {
+function getHeroSeasonSummary(games: Game[]): {
+  label: string;
+  variant: 'preseason' | 'playoffs' | 'allstar' | 'cup' | 'regular' | 'mixed';
+} | null {
   if (games.length === 0) return null;
   const badges = games.map(getSeasonBadge).filter(Boolean) as NonNullable<
     ReturnType<typeof getSeasonBadge>
@@ -298,7 +299,9 @@ function HeroSlide({
                       ? 'bg-brand-red text-white ring-white/20'
                       : seasonBadge.variant === 'allstar'
                         ? 'bg-brand-gold text-brand-navy ring-white/20'
-                        : 'bg-white/20 text-white ring-white/30 backdrop-blur'
+                        : seasonBadge.variant === 'cup'
+                          ? 'bg-brand-navy text-brand-gold ring-brand-gold/40'
+                          : 'bg-white/20 text-white ring-white/30 backdrop-blur'
                 }`}
               >
                 {seasonBadge.label}
@@ -501,7 +504,9 @@ export function LeagueWideHeroCarousel({
                     ? 'bg-brand-red text-white ring-white/20'
                     : heroSeason.variant === 'allstar'
                       ? 'bg-brand-gold text-brand-navy ring-white/20'
-                      : 'bg-white/15 text-white ring-white/20'
+                      : heroSeason.variant === 'cup'
+                        ? 'bg-brand-navy text-brand-gold ring-brand-gold/40'
+                        : 'bg-white/15 text-white ring-white/20'
               }`}
             >
               {heroSeason.label}

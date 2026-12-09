@@ -21,7 +21,7 @@ async function bootstrap() {
   logger.log(`IKnoBall worker ${VERSION}`);
 
   const scheduleSync = app.get(ScheduleSyncService);
-  void scheduleSync.syncScheduleForToday().catch((error: unknown) => {
+  void scheduleSync.syncUpcomingSchedule().catch((error: unknown) => {
     if (error instanceof Error) {
       logger.error(`schedule sync failed on start: ${error.name}: ${error.message}`, error.stack);
     } else {
